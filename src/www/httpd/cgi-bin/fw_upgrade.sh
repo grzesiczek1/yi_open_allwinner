@@ -88,15 +88,21 @@ elif [ "$VAL" == "upgrade" ] ; then
         fi
     fi
 
-    # Backup configuration
-    cp -rf $YI_HACK_PREFIX/etc/* /tmp/sd/.fw_upgrade.conf/
-    rm /tmp/sd/.fw_upgrade.conf/*.tar.gz
+    # Backup configuration: only the files of the user. The other files of etc
+    # (settings_keys.json, system_defaults.json, isp/, fallback.jpg) come from
+    # the new release; at the first start avd_conf.sh sync adds the new keys of
+    # system_defaults.json to system.json.
+    for F in system.json dropbear mqtt watermark wpa_supplicant.conf; do
+        if [ -e $YI_HACK_PREFIX/etc/$F ]; then
+            cp -rf $YI_HACK_PREFIX/etc/$F /tmp/sd/.fw_upgrade.conf/
+        fi
+    done
 
     # Prepare new hack
     tar zxvf ${MODEL_SUFFIX}_${LATEST_FW}.tgz
     rm ${MODEL_SUFFIX}_${LATEST_FW}.tgz
     mkdir -p /tmp/sd/.fw_upgrade/yi-hack/etc
-    cp -rf /tmp/sd/.fw_upgrade.conf/* /tmp/sd/.fw_upgrade/yi-hack/etc/
+    cp -rf /tmp/sd/.fw_upgrade.conf/. /tmp/sd/.fw_upgrade/yi-hack/etc/
 
     # Report the status to the caller
     printf "Content-type: text/html\r\n\r\n"
