@@ -1,0 +1,177 @@
+<div class="row">
+    <div class="twelve columns">
+        <div class="row">
+            <div class="twelve columns">
+                <h3 class="no-margin inline-block" id="header">ONVIF</h3>
+                <h6 id="loading-status" class="float-right loading-text"></h6>
+            </div>
+        </div>
+        <hr class="tiny-margin"/>
+        <div class="row">
+            <p>
+                Settings of the ONVIF server (on or off in the page <a href="?page=camera">Camera</a>).
+            </p>
+        </div>
+        <div class="settings-section">
+            <h4 class="no-margin">ONVIF</h4>
+            <hr class="tiny-margin"/>
+            <div class="row">
+                <div class="twelve columns configs-switch">
+                    <table class="u-full-width padded-table config-table">
+                        <tbody>
+                            <tr class="row">
+                                <td>WS-Discovery</td>
+                                <td>
+                                    <label class="switch small">
+                                        <input type="checkbox" data-key="onvif.wsdd"/>
+                                        <span class="slider round"></span>
+                                        <span class="switch-text"></span>
+                                    </label>
+                                    <span class="switch-description">
+                                        Let the ONVIF clients find the camera.<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>Profiles</td>
+                                <td>
+                                    <div class="standard-select">
+                                        <select data-key="onvif.profile">
+                                            <option value="high">High</option>
+                                            <option value="low">Low</option>
+                                            <option value="both">Both</option>
+                                        </select>
+                                    </div>
+                                    <span class="switch-description">
+                                        Streams offered as ONVIF profiles.<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>Network interface</td>
+                                <td>
+                                    <div class="standard-select">
+                                        <select data-key="onvif.netif">
+                                            <option value="wlan0">wlan0</option>
+                                            <option value="eth0">eth0</option>
+                                        </select>
+                                    </div>
+                                    <span class="switch-description">
+                                        Interface of the ONVIF server.<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>Audio backchannel</td>
+                                <td>
+                                    <div class="standard-select">
+                                        <select data-key="onvif.audio_bc">
+                                            <option value="NONE">None</option>
+                                            <option value="G711">G.711</option>
+                                            <option value="AAC">AAC</option>
+                                        </select>
+                                    </div>
+                                    <span class="switch-description">
+                                        Audio from the client to the speaker.<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>Media2</td>
+                                <td>
+                                    <label class="switch small">
+                                        <input type="checkbox" data-key="onvif.enable_media2"/>
+                                        <span class="slider round"></span>
+                                        <span class="switch-text"></span>
+                                    </label>
+                                    <span class="switch-description">
+                                        Media2 service.<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>Imaging</td>
+                                <td>
+                                    <label class="switch small">
+                                        <input type="checkbox" data-key="onvif.enable_imaging"/>
+                                        <span class="slider round"></span>
+                                        <span class="switch-text"></span>
+                                    </label>
+                                    <span class="switch-description">
+                                        Imaging service.<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>Empty if unknown</td>
+                                <td>
+                                    <label class="switch small">
+                                        <input type="checkbox" data-key="onvif.empty_if_unknown"/>
+                                        <span class="slider round"></span>
+                                        <span class="switch-text"></span>
+                                    </label>
+                                    <span class="switch-description">
+                                        Empty reply to unknown requests.<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>Fault if unknown</td>
+                                <td>
+                                    <label class="switch small">
+                                        <input type="checkbox" data-key="onvif.fault_if_unknown"/>
+                                        <span class="slider round"></span>
+                                        <span class="switch-text"></span>
+                                    </label>
+                                    <span class="switch-description">
+                                        Fault reply to unknown requests.<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>Fault if set</td>
+                                <td>
+                                    <label class="switch small">
+                                        <input type="checkbox" data-key="onvif.fault_if_set"/>
+                                        <span class="slider round"></span>
+                                        <span class="switch-text"></span>
+                                    </label>
+                                    <span class="switch-description">
+                                        Fault reply to the requests that change settings.<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>Synology NVR</td>
+                                <td>
+                                    <label class="switch small">
+                                        <input type="checkbox" data-key="onvif.synology_nvr"/>
+                                        <span class="slider round"></span>
+                                        <span class="switch-text"></span>
+                                    </label>
+                                    <span class="switch-description">
+                                        Compatibility with the Synology NVR.<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        <div class="float-right">
+            <div class="padded-right save-text" id="save-status"></div>
+            <input class="button-primary" type="button" id="button-save" value="Save Configuration"/>
+        </div>
+    </div>
+</div>

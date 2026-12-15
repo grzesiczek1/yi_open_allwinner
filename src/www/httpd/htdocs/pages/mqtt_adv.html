@@ -1,0 +1,580 @@
+<div class="row">
+    <div class="twelve columns">
+        <div class="row">
+            <div class="twelve columns">
+                <h3 class="no-margin inline-block" id="header">MQTT Advertise</h3>
+                <h6 id="loading-status" class="float-right loading-text"></h6>
+            </div>
+        </div>
+        <hr class="tiny-margin"/>
+        <div class="row">
+            <p>
+                Information and settings of the camera published on the broker of the page <a href="?page=mqtt">MQTT</a>, and the Home Assistant MQTT discovery.
+            </p>
+        </div>
+        <div class="settings-section">
+            <h4 class="no-margin">Global information</h4>
+            <hr class="tiny-margin"/>
+            <div class="row">
+                <div class="twelve columns configs-switch">
+                    <table class="u-full-width padded-table config-table">
+                        <tbody>
+                            <tr class="row">
+                                <td>Enable</td>
+                                <td>
+                                    <label class="switch small">
+                                        <input type="checkbox" data-key="mqtt.advertise.info_global_enable"/>
+                                        <span class="slider round"></span>
+                                        <span class="switch-text"></span>
+                                    </label>
+                                    <span class="switch-description">
+                                        Publish the information of the camera (IP address, versions...).<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>At boot</td>
+                                <td>
+                                    <label class="switch small">
+                                        <input type="checkbox" data-key="mqtt.advertise.info_global_boot"/>
+                                        <span class="slider round"></span>
+                                        <span class="switch-text"></span>
+                                    </label>
+                                    <span class="switch-description">
+                                        Publish at boot.<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>Periodically</td>
+                                <td>
+                                    <label class="switch small">
+                                        <input type="checkbox" data-key="mqtt.advertise.info_global_cron"/>
+                                        <span class="slider round"></span>
+                                        <span class="switch-text"></span>
+                                    </label>
+                                    <span class="switch-description">
+                                        Publish with the schedule below.<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>Schedule</td>
+                                <td>
+                                    <input class="u-full-width" type="text" data-key="mqtt.advertise.info_global_crontab"/>
+                                    <span class="switch-description">
+                                        Crontab syntax (e.g. "0 * * * *": every hour).<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>Topic</td>
+                                <td>
+                                    <input class="u-full-width" type="text" data-key="mqtt.advertise.info_global_topic"/>
+                                    <span class="switch-description">
+                                        Topic (after the prefix).<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>Retain</td>
+                                <td>
+                                    <label class="switch small">
+                                        <input type="checkbox" data-key="mqtt.advertise.info_global_retain"/>
+                                        <span class="slider round"></span>
+                                        <span class="switch-text"></span>
+                                    </label>
+                                    <span class="switch-description">
+                                        Retained messages.<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>QoS</td>
+                                <td>
+                                    <div class="standard-select">
+                                        <select data-key="mqtt.advertise.info_global_qos">
+                                            <option value="0">0</option>
+                                            <option value="1">1</option>
+                                            <option value="2">2</option>
+                                        </select>
+                                    </div>
+                                    <span class="switch-description">
+                                        QoS of the messages.<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        <div class="settings-section">
+            <h4 class="no-margin">Links</h4>
+            <hr class="tiny-margin"/>
+            <div class="row">
+                <div class="twelve columns configs-switch">
+                    <table class="u-full-width padded-table config-table">
+                        <tbody>
+                            <tr class="row">
+                                <td>Enable</td>
+                                <td>
+                                    <label class="switch small">
+                                        <input type="checkbox" data-key="mqtt.advertise.link_enable"/>
+                                        <span class="slider round"></span>
+                                        <span class="switch-text"></span>
+                                    </label>
+                                    <span class="switch-description">
+                                        Publish the links of the streams and snapshots.<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>At boot</td>
+                                <td>
+                                    <label class="switch small">
+                                        <input type="checkbox" data-key="mqtt.advertise.link_boot"/>
+                                        <span class="slider round"></span>
+                                        <span class="switch-text"></span>
+                                    </label>
+                                    <span class="switch-description">
+                                        Publish at boot.<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>Periodically</td>
+                                <td>
+                                    <label class="switch small">
+                                        <input type="checkbox" data-key="mqtt.advertise.link_cron"/>
+                                        <span class="slider round"></span>
+                                        <span class="switch-text"></span>
+                                    </label>
+                                    <span class="switch-description">
+                                        Publish with the schedule below.<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>Schedule</td>
+                                <td>
+                                    <input class="u-full-width" type="text" data-key="mqtt.advertise.link_crontab"/>
+                                    <span class="switch-description">
+                                        Crontab syntax (e.g. "0 * * * *": every hour).<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>Topic</td>
+                                <td>
+                                    <input class="u-full-width" type="text" data-key="mqtt.advertise.link_topic"/>
+                                    <span class="switch-description">
+                                        Topic (after the prefix).<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>Retain</td>
+                                <td>
+                                    <label class="switch small">
+                                        <input type="checkbox" data-key="mqtt.advertise.link_retain"/>
+                                        <span class="slider round"></span>
+                                        <span class="switch-text"></span>
+                                    </label>
+                                    <span class="switch-description">
+                                        Retained messages.<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>QoS</td>
+                                <td>
+                                    <div class="standard-select">
+                                        <select data-key="mqtt.advertise.link_qos">
+                                            <option value="0">0</option>
+                                            <option value="1">1</option>
+                                            <option value="2">2</option>
+                                        </select>
+                                    </div>
+                                    <span class="switch-description">
+                                        QoS of the messages.<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        <div class="settings-section">
+            <h4 class="no-margin">Camera settings</h4>
+            <hr class="tiny-margin"/>
+            <div class="row">
+                <div class="twelve columns configs-switch">
+                    <table class="u-full-width padded-table config-table">
+                        <tbody>
+                            <tr class="row">
+                                <td>Enable</td>
+                                <td>
+                                    <label class="switch small">
+                                        <input type="checkbox" data-key="mqtt.advertise.camera_setting_enable"/>
+                                        <span class="slider round"></span>
+                                        <span class="switch-text"></span>
+                                    </label>
+                                    <span class="switch-description">
+                                        Publish the settings of the camera (and accept changes on TOPIC/KEY/set).<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>At boot</td>
+                                <td>
+                                    <label class="switch small">
+                                        <input type="checkbox" data-key="mqtt.advertise.camera_setting_boot"/>
+                                        <span class="slider round"></span>
+                                        <span class="switch-text"></span>
+                                    </label>
+                                    <span class="switch-description">
+                                        Publish at boot.<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>Periodically</td>
+                                <td>
+                                    <label class="switch small">
+                                        <input type="checkbox" data-key="mqtt.advertise.camera_setting_cron"/>
+                                        <span class="slider round"></span>
+                                        <span class="switch-text"></span>
+                                    </label>
+                                    <span class="switch-description">
+                                        Publish with the schedule below.<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>Schedule</td>
+                                <td>
+                                    <input class="u-full-width" type="text" data-key="mqtt.advertise.camera_setting_crontab"/>
+                                    <span class="switch-description">
+                                        Crontab syntax (e.g. "0 * * * *": every hour).<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>Topic</td>
+                                <td>
+                                    <input class="u-full-width" type="text" data-key="mqtt.advertise.camera_setting_topic"/>
+                                    <span class="switch-description">
+                                        Topic (after the prefix).<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>Retain</td>
+                                <td>
+                                    <label class="switch small">
+                                        <input type="checkbox" data-key="mqtt.advertise.camera_setting_retain"/>
+                                        <span class="slider round"></span>
+                                        <span class="switch-text"></span>
+                                    </label>
+                                    <span class="switch-description">
+                                        Retained messages.<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>QoS</td>
+                                <td>
+                                    <div class="standard-select">
+                                        <select data-key="mqtt.advertise.camera_setting_qos">
+                                            <option value="0">0</option>
+                                            <option value="1">1</option>
+                                            <option value="2">2</option>
+                                        </select>
+                                    </div>
+                                    <span class="switch-description">
+                                        QoS of the messages.<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        <div class="settings-section">
+            <h4 class="no-margin">Telemetry</h4>
+            <hr class="tiny-margin"/>
+            <div class="row">
+                <div class="twelve columns configs-switch">
+                    <table class="u-full-width padded-table config-table">
+                        <tbody>
+                            <tr class="row">
+                                <td>Enable</td>
+                                <td>
+                                    <label class="switch small">
+                                        <input type="checkbox" data-key="mqtt.advertise.telemetry_enable"/>
+                                        <span class="slider round"></span>
+                                        <span class="switch-text"></span>
+                                    </label>
+                                    <span class="switch-description">
+                                        Publish memory, load, SD card and Wi-Fi.<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>At boot</td>
+                                <td>
+                                    <label class="switch small">
+                                        <input type="checkbox" data-key="mqtt.advertise.telemetry_boot"/>
+                                        <span class="slider round"></span>
+                                        <span class="switch-text"></span>
+                                    </label>
+                                    <span class="switch-description">
+                                        Publish at boot.<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>Periodically</td>
+                                <td>
+                                    <label class="switch small">
+                                        <input type="checkbox" data-key="mqtt.advertise.telemetry_cron"/>
+                                        <span class="slider round"></span>
+                                        <span class="switch-text"></span>
+                                    </label>
+                                    <span class="switch-description">
+                                        Publish with the schedule below.<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>Schedule</td>
+                                <td>
+                                    <input class="u-full-width" type="text" data-key="mqtt.advertise.telemetry_crontab"/>
+                                    <span class="switch-description">
+                                        Crontab syntax (e.g. "0 * * * *": every hour).<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>Topic</td>
+                                <td>
+                                    <input class="u-full-width" type="text" data-key="mqtt.advertise.telemetry_topic"/>
+                                    <span class="switch-description">
+                                        Topic (after the prefix).<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>Retain</td>
+                                <td>
+                                    <label class="switch small">
+                                        <input type="checkbox" data-key="mqtt.advertise.telemetry_retain"/>
+                                        <span class="slider round"></span>
+                                        <span class="switch-text"></span>
+                                    </label>
+                                    <span class="switch-description">
+                                        Retained messages.<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>QoS</td>
+                                <td>
+                                    <div class="standard-select">
+                                        <select data-key="mqtt.advertise.telemetry_qos">
+                                            <option value="0">0</option>
+                                            <option value="1">1</option>
+                                            <option value="2">2</option>
+                                        </select>
+                                    </div>
+                                    <span class="switch-description">
+                                        QoS of the messages.<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        <div class="settings-section">
+            <h4 class="no-margin">Home Assistant</h4>
+            <hr class="tiny-margin"/>
+            <div class="row">
+                <div class="twelve columns configs-switch">
+                    <table class="u-full-width padded-table config-table">
+                        <tbody>
+                            <tr class="row">
+                                <td>Enable</td>
+                                <td>
+                                    <label class="switch small">
+                                        <input type="checkbox" data-key="mqtt.advertise.homeassistant_enable"/>
+                                        <span class="slider round"></span>
+                                        <span class="switch-text"></span>
+                                    </label>
+                                    <span class="switch-description">
+                                        Home Assistant MQTT discovery.<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>At boot</td>
+                                <td>
+                                    <label class="switch small">
+                                        <input type="checkbox" data-key="mqtt.advertise.homeassistant_boot"/>
+                                        <span class="slider round"></span>
+                                        <span class="switch-text"></span>
+                                    </label>
+                                    <span class="switch-description">
+                                        Publish at boot.<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>Periodically</td>
+                                <td>
+                                    <label class="switch small">
+                                        <input type="checkbox" data-key="mqtt.advertise.homeassistant_cron"/>
+                                        <span class="slider round"></span>
+                                        <span class="switch-text"></span>
+                                    </label>
+                                    <span class="switch-description">
+                                        Publish with the schedule below.<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>Schedule</td>
+                                <td>
+                                    <input class="u-full-width" type="text" data-key="mqtt.advertise.homeassistant_crontab"/>
+                                    <span class="switch-description">
+                                        Crontab syntax.<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>Discovery prefix</td>
+                                <td>
+                                    <input class="u-full-width" type="text" data-key="mqtt.advertise.homeassistant_mqtt_prefix"/>
+                                    <span class="switch-description">
+                                        Discovery prefix of Home Assistant (default homeassistant).<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>Name</td>
+                                <td>
+                                    <input class="u-full-width" type="text" data-key="mqtt.advertise.homeassistant_name"/>
+                                    <span class="switch-description">
+                                        Name of the device.<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>Identifiers</td>
+                                <td>
+                                    <input class="u-full-width" type="text" data-key="mqtt.advertise.homeassistant_identifiers"/>
+                                    <span class="switch-description">
+                                        Identifiers of the device (unique).<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>Manufacturer</td>
+                                <td>
+                                    <input class="u-full-width" type="text" data-key="mqtt.advertise.homeassistant_manufacturer"/>
+                                    <span class="switch-description">
+                                        Manufacturer of the device.<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>Model</td>
+                                <td>
+                                    <input class="u-full-width" type="text" data-key="mqtt.advertise.homeassistant_model"/>
+                                    <span class="switch-description">
+                                        Model of the device.<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>Retain</td>
+                                <td>
+                                    <label class="switch small">
+                                        <input type="checkbox" data-key="mqtt.advertise.homeassistant_retain"/>
+                                        <span class="slider round"></span>
+                                        <span class="switch-text"></span>
+                                    </label>
+                                    <span class="switch-description">
+                                        Retained messages.<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>QoS</td>
+                                <td>
+                                    <div class="standard-select">
+                                        <select data-key="mqtt.advertise.homeassistant_qos">
+                                            <option value="0">0</option>
+                                            <option value="1">1</option>
+                                            <option value="2">2</option>
+                                        </select>
+                                    </div>
+                                    <span class="switch-description">
+                                        QoS of the messages.<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        <div class="float-right">
+            <div class="padded-right save-text" id="save-status"></div>
+            <input class="button-primary" type="button" id="button-save" value="Save Configuration"/>
+        </div>
+    </div>
+</div>

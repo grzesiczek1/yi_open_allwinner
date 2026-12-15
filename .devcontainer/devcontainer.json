@@ -1,0 +1,11 @@
+{
+	"name": "yi_cam_firmware devcontainer",
+	"build": {
+		"dockerfile": "Dockerfile",
+		"args": { "VARIANT": "debian-11" }
+	},
+
+	"postCreateCommand": "git submodule update --init --recursive",
+
+	"remoteUser": "vscode"
+}

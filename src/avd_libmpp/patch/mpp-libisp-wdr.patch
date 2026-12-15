@@ -1,0 +1,182 @@
+diff --git a/eyesee-mpp/middleware/sun8iw19p1/media/LIBRARY/libisp/isp.c b/eyesee-mpp/middleware/sun8iw19p1/media/LIBRARY/libisp/isp.c
+index dcfee0f..d83b102 100755
+--- a/eyesee-mpp/middleware/sun8iw19p1/media/LIBRARY/libisp/isp.c
++++ b/eyesee-mpp/middleware/sun8iw19p1/media/LIBRARY/libisp/isp.c
+@@ -404,6 +404,13 @@ static void __isp_fsync_process(struct hw_isp_device *isp, struct v4l2_event *ev
+ 	}
+ 
+ 	isp_lib_log_param = (event->u.data[3] << 8) | event->u.data[2] | ctx->isp_ini_cfg.isp_test_settings.isp_log_param;
++	/* avd: ISP_LOG=0x1 (AE), 0x2 (AWB)... adds libisp debug logs */
++	{
++		static long env_log = -1;
++		if (env_log < 0)
++			env_log = getenv("ISP_LOG") ? strtol(getenv("ISP_LOG"), NULL, 0) : 0;
++		isp_lib_log_param |= env_log;
++	}
+     MPP_AtraceEnd(ATRACE_TAG_ISP);
+ }
+ 
+diff --git a/eyesee-mpp/middleware/sun8iw19p1/media/LIBRARY/libisp/isp_cfg/isp_ini_parse.c b/eyesee-mpp/middleware/sun8iw19p1/media/LIBRARY/libisp/isp_cfg/isp_ini_parse.c
+index 24d952c..9e358c8 100755
+--- a/eyesee-mpp/middleware/sun8iw19p1/media/LIBRARY/libisp/isp_cfg/isp_ini_parse.c
++++ b/eyesee-mpp/middleware/sun8iw19p1/media/LIBRARY/libisp/isp_cfg/isp_ini_parse.c
+@@ -1047,6 +1047,62 @@ int isp_save_tbl(struct isp_param_config *param, char *tbl_patch)
+ 	return 0;
+ }
+ 
++#if !ISP_LIB_USE_INIPARSER
++/*
++ * avd: the ISP tuning of the Yi camera model:
++ * $YI_ISP_DIR/day.bin (ir 0) and night.bin (ir 1),a struct yi_isp_hdr and then
++ * the test, 3a, tuning and iso blocks in the layout of this libisp. Used when
++ * the sensor of the header is this one, in any mode; otherwise the built-in
++ * tunings of cfg_arr.
++ */
++struct yi_isp_hdr {
++	char magic[8];			/* "YIISP01" */
++	char sensor[20];		/* e.g. "gc2053_mipi" */
++	char name[68];			/* "model/name of the tuning" */
++	int width, height, fps, wdr, ir;
++	int sizes[4];			/* test, 3a, tuning, iso */
++	char pad[4];
++};
++
++static int yi_isp_file(struct isp_param_config *param, char *sensor_name, int ir, int sync_mode, int isp_id)
++{
++	const char *dir = getenv("YI_ISP_DIR");
++	char path[160];
++	struct yi_isp_hdr h;
++	FILE *f;
++	int ok;
++
++	if (!dir || !*dir)
++		return -1;
++	snprintf(path, sizeof(path), "%s/%s.bin", dir, ir ? "night" : "day");
++	f = fopen(path, "rb");
++	if (!f)
++		return -1;
++	ok = fread(&h, sizeof(h), 1, f) == 1 && !memcmp(h.magic, "YIISP01", 8) &&
++	     h.sizes[0] == sizeof(struct isp_test_param) && h.sizes[1] == sizeof(struct isp_3a_param) &&
++	     h.sizes[2] == sizeof(struct isp_tunning_param) && h.sizes[3] == sizeof(struct isp_dynamic_param);
++	if (ok && strncmp(h.sensor, sensor_name, 6)) {
++		ISP_WARN("%s: tuning of %.20s, the sensor is %s: not used\n", path, h.sensor, sensor_name);
++		fclose(f);
++		return -1;
++	}
++	ok = ok && fread(&param->isp_test_settings, sizeof(struct isp_test_param), 1, f) == 1 &&
++	     fread(&param->isp_3a_settings, sizeof(struct isp_3a_param), 1, f) == 1 &&
++	     fread(&param->isp_tunning_settings, sizeof(struct isp_tunning_param), 1, f) == 1 &&
++	     fread(&param->isp_iso_settings, sizeof(struct isp_dynamic_param), 1, f) == 1;
++	fclose(f);
++	if (!ok) {
++		ISP_WARN("%s: not a valid tuning file, not used\n", path);
++		return -1;
++	}
++	h.name[sizeof(h.name) - 1] = 0;
++	ISP_PRINT("use %s [%s, %dx%d@%d wdr %d]\n", path, h.name, h.width, h.height, h.fps, h.wdr);
++	if (sync_mode)
++		parser_sync_info(param, h.name, isp_id);
++	return 0;
++}
++#endif
++
+ int parser_ini_info(struct isp_param_config *param, char *sensor_name,
+ 			int w, int h, int fps, int wdr, int ir, int sync_mode, int isp_id)
+ {
+@@ -1101,7 +1157,7 @@ int parser_ini_info(struct isp_param_config *param, char *sensor_name,
+ 		if(sync_mode)
+ 			parser_sync_info(param, "isp external effect", isp_id);
+ 
+-	} else {
++	} else if (yi_isp_file(param, sensor_name, ir, sync_mode, isp_id) < 0) {
+ 
+ 		struct isp_cfg_pt *cfg = NULL;
+ 
+diff --git a/eyesee-mpp/middleware/sun8iw19p1/media/LIBRARY/libisp/isp_dev/isp_dev.c b/eyesee-mpp/middleware/sun8iw19p1/media/LIBRARY/libisp/isp_dev/isp_dev.c
+old mode 100755
+new mode 100644
+index b3f0984..fd1cd94
+--- a/eyesee-mpp/middleware/sun8iw19p1/media/LIBRARY/libisp/isp_dev/isp_dev.c
++++ b/eyesee-mpp/middleware/sun8iw19p1/media/LIBRARY/libisp/isp_dev/isp_dev.c
+@@ -708,6 +708,46 @@ int isp_set_load_reg(struct hw_isp_device *isp, struct isp_table_reg_map *reg)
+ 	if (isp->load_type)
+ 		reg->size = ISP_LOAD_DRAM_SIZE;
+ 
++#if (ISP_VERSION == 521)
++	/*
++	 * avd: the Yi kernels run the GC2053 in companding WDR mode (CMD_WDR): the
++	 * ISP expands every pixel through the WDR FE table of the load buffer. The
++	 * kernel initializes it to identity, but this buffer replaces it and the
++	 * tunings without WDR leave it zeroed: all the pixels become 0 (black
++	 * image). Keep the identity table of the kernel when nobody filled it.
++	 */
++	if (reg->size >= ISP_LOAD_REG_SIZE + ISP_FE_TABLE_SIZE + ISP_WDR_GAMMA_FE_MEM_OFS + ISP_WDR_GAMMA_FE_MEM_SIZE) {
++		unsigned short *tbl = (unsigned short *)((char *)reg->addr + ISP_LOAD_REG_SIZE +
++						ISP_FE_TABLE_SIZE + ISP_WDR_GAMMA_FE_MEM_OFS);
++		int i, n = ISP_WDR_GAMMA_FE_MEM_SIZE / 2;
++		static int warned;
++
++		for (i = 0; i < n && !tbl[i]; i++)
++			;
++		if (i == n) {
++			for (i = 0; i < n; i++)
++				tbl[i] = i;
++			/* the BE table (after the FE one) too */
++			tbl = (unsigned short *)((char *)reg->addr + ISP_LOAD_REG_SIZE + ISP_FE_TABLE_SIZE + ISP_WDR_GAMMA_BE_MEM_OFS);
++			for (i = 0; i < n && !tbl[i]; i++)
++				;
++			if (i == n)
++				for (i = 0; i < n; i++)
++					tbl[i] = i;
++			if (!warned++)
++				ISP_WARN("WDR FE table empty, identity table loaded\n");
++		}
++	}
++	/*
++	 * avd: in companding WDR mode the kernel enables the WDR module, but the
++	 * tunings without WDR disable it here: keep it enabled,
++	 * unless ISP_NO_WDR_EN is set (debug).
++	 */
++	if (isp_dev_get_ctx(isp) && ((struct isp_lib_context *)isp_dev_get_ctx(isp))->sensor_info.wdr_mode == 2 &&
++	    !getenv("ISP_NO_WDR_EN") && reg->size >= 0x1a4)
++		((unsigned int *)reg->addr)[0x1a0 / 4] |= (1 << 2);
++#endif
++
+ 	ret = ioctl(isp->subdev.fd, VIDIOC_VIN_ISP_LOAD_REG, reg);
+ 	if (ret)
+ 		ISP_ERR("VIDIOC_VIN_ISP_LOAD_REG error!\n");
+diff --git a/eyesee-mpp/middleware/sun8iw19p1/media/LIBRARY/libisp/isp_tuning/isp_tuning.c b/eyesee-mpp/middleware/sun8iw19p1/media/LIBRARY/libisp/isp_tuning/isp_tuning.c
+index 444889d..251808a 100755
+--- a/eyesee-mpp/middleware/sun8iw19p1/media/LIBRARY/libisp/isp_tuning/isp_tuning.c
++++ b/eyesee-mpp/middleware/sun8iw19p1/media/LIBRARY/libisp/isp_tuning/isp_tuning.c
+@@ -59,6 +59,12 @@ int isp_params_parse(struct hw_isp_device *isp, struct isp_param_config *params,
+ 	if (ctx == NULL)
+ 		return -1;
+ 
++	/* avd: isp_reset() (AW_MPI_ISP_SwitchIspCofig, day/night) passes a 0/1 WDR flag,
++	 * but the companding WDR mode (2) is chosen by the kernel and the tunings are
++	 * made for it: keep it */
++	if (ctx->sensor_info.wdr_mode == 2)
++		wdr = 2;
++
+ 	return parser_ini_info(params, ctx->sensor_info.name,
+ 		ctx->sensor_info.sensor_width, ctx->sensor_info.sensor_height,
+         ctx->sensor_info.fps_fixed, wdr, ir, sync_mode, ctx->isp_id);
+@@ -127,7 +133,16 @@ int isp_config_sensor_info(struct hw_isp_device *isp)
+ 	ctx->sensor_info.sensor_width = cfg.width;
+ 	ctx->sensor_info.sensor_height = cfg.height;
+ 	ctx->sensor_info.fps_fixed = cfg.fps_fixed;
+-	ctx->sensor_info.wdr_mode = cfg.wdr_mode;
++	/* avd: print the sensor mode; ISP_WDR_MODE in the environment overrides wdr_mode
++	 * (debug only: the Yi kernels run the GC2053 in companding WDR mode, 2, and the
++	 * kernel configures the ISP for it whatever libisp uses) */
++	ISP_PRINT("sensor cfg: %dx%d hts %u vts %u pclk %u fps %u bin %u intg %u-%u gain %u-%u mbus 0x%x wdr %u\n",
++		cfg.width, cfg.height, cfg.hts, cfg.vts, cfg.pclk, cfg.fps_fixed, cfg.bin_factor,
++		cfg.intg_min, cfg.intg_max, cfg.gain_min, cfg.gain_max, cfg.mbus_code, cfg.wdr_mode);
++	ctx->sensor_info.wdr_mode = getenv("ISP_WDR_MODE") ? atoi(getenv("ISP_WDR_MODE")) : cfg.wdr_mode;
++	if (ctx->sensor_info.wdr_mode != cfg.wdr_mode)
++		ISP_WARN("wdr_mode %u from the sensor driver replaced with %u\n",
++			cfg.wdr_mode, ctx->sensor_info.wdr_mode);
+ 	// BT601_FULL_RANGE
+ 	ctx->sensor_info.color_space = 0;
+ 

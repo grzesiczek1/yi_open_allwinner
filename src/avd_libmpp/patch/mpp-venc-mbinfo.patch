@@ -1,0 +1,24 @@
+diff --git a/eyesee-mpp/middleware/sun8iw19p1/media/component/VideoEnc_Component.c b/eyesee-mpp/middleware/sun8iw19p1/media/component/VideoEnc_Component.c
+index cfb8558..c574cde 100755
+--- a/eyesee-mpp/middleware/sun8iw19p1/media/component/VideoEnc_Component.c
++++ b/eyesee-mpp/middleware/sun8iw19p1/media/component/VideoEnc_Component.c
+@@ -3111,7 +3111,8 @@ ERRORTYPE VideoEncSetQPMapMBInfoOutput(
+         aloge("encoder type not support QPmap method");
+         return ERR_VENC_ILLEGAL_PARAM;
+     }
+-    VideoEncSetParameter(pVideoEncData->pCedarV, VENC_IndexParamMBInfoOutput, (void*)&pQPMapMBInfoOutput);
++    /* avd: libcedarc stores and fills the VencMBInfo it receives: pass the pointer, not its address */
++    VideoEncSetParameter(pVideoEncData->pCedarV, VENC_IndexParamMBInfoOutput, (void*)pQPMapMBInfoOutput);
+     return SUCCESS;
+ }
+ 
+@@ -3126,7 +3127,8 @@ ERRORTYPE VideoEncGetQPMapMBSumInfoOutput(
+         aloge("encoder type not support QPmap method");
+         return ERR_VENC_ILLEGAL_PARAM;
+     }
+-    VideoEncGetParameter(pVideoEncData->pCedarV, VENC_IndexParamMBSumInfoOutput, (void*)&pQPMapMBSumInfoOutput);
++    /* avd: libcedarc fills the VencMBSumInfo it receives: pass the pointer, not its address */
++    VideoEncGetParameter(pVideoEncData->pCedarV, VENC_IndexParamMBSumInfoOutput, (void*)pQPMapMBSumInfoOutput);
+     return SUCCESS;
+ }
+ 

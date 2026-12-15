@@ -1,0 +1,34 @@
+#!/bin/bash
+
+set -e
+
+SCRIPT_DIR=$(cd `dirname $0` && pwd)
+cd $SCRIPT_DIR
+
+rm -rf ./_install
+
+cd mqttv4
+#git reset --hard 
+
+cp ../config.mak config.mak
+
+cd ..
+
+exit
+
+if [ -f mqttv4/src/json.c ]; then
+    rm mqttv4/src/json.c
+fi
+if [ -f mqttv4/include/json.h ]; then
+    rm mqttv4/include/json.h
+fi
+if [ -f mqttv4/src/avd_settings.c ]; then
+    rm mqttv4/src/avd_settings.c
+fi
+if [ -f mqttv4/include/avd_settings.h ]; then
+    rm mqttv4/include/avd_settings.h
+fi
+patch -p0 < dir.patch
+patch -p0 < json.patch
+patch -p0 < avd_settings.patch
+patch -p0 < avd_settings_functions.patch

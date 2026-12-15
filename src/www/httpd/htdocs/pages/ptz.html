@@ -1,0 +1,204 @@
+<div class="row">
+    <div class="twelf columns">
+        <h3 class="no-margin" id="header">PTZ</h3>
+        <hr class="tiny-margin"/>
+        <div id="ptz_description" class="row">
+            <p>
+                In this page you can move your cam.
+            </p>
+        </div>
+        <div id="ptz_unavailable" class="row" style="display: none;">
+            <p>
+                PTZ functions are not available for this camera model.
+            </p>
+        </div>
+
+        <div id="ptz_main" class="row" >
+            <h4 class="no-margin">Move pad</h4>
+            <hr class="tiny-margin"/>
+            <p id="live-status" class="no-margin">Loading...</p>
+            <video id="live-video" muted autoplay playsinline style="width:35%; background:#000;"></video>
+            <img id="live-img" src="img/loading.gif" style="width:100%; display:none;" />
+
+            <table class="u-full-width ptz-table">
+                <tbody>
+                <tr class="row">
+                    <td><input type="image" id="img-ul" src="img/arrow-up-right-bold-box-outline.png" /></td>
+                    <td><input type="image" id="img-au" src="img/arrow-up-bold-box-outline.png" /></td>
+                    <td><input type="image" id="img-ur" src="img/arrow-up-right-bold-box-outline.png" /></td>
+                </tr>
+                <tr class="row">
+                    <td><input type="image" id="img-al" src="img/arrow-up-bold-box-outline.png" /></td>
+                    <td><input type="image" id="img-home" src="img/home.png" /></td>
+                    <td><input type="image" id="img-ar" src="img/arrow-up-bold-box-outline.png" /></td>
+                </tr>
+                <tr class="row">
+                    <td><input type="image" id="img-dl" src="img/arrow-up-right-bold-box-outline.png" /></td>
+                    <td><input type="image" id="img-ad" src="img/arrow-up-bold-box-outline.png" /></td>
+                    <td><input type="image" id="img-dr" src="img/arrow-up-right-bold-box-outline.png" /></td>
+                </tr>
+                </tbody>
+            </table>
+
+            <h4 class="no-margin">Go to Preset</h4>
+            <hr class="tiny-margin"/>
+            <div class="row">
+                <div class="twelve columns configs-switch">
+                    <table class="u-full-width padded-table config-table">
+                        <tbody>
+                        <tr class="row">
+                            <td>Preset Number</td>
+                            <td>
+                                <div id="select-goto-container" class="standard-select">
+                                </div>
+                                <span class="switch-description">
+                                    Number of the preset.
+                                </span>
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+
+            <div class="float-right">
+                <input class="button-primary" type="button" id="button-goto" value="Go To Preset"/>
+            </div>
+
+            <br/>
+
+            <h4 class="no-margin">Add Preset</h4>
+            <hr class="tiny-margin"/>
+            <div class="row">
+                <div class="twelve columns configs-switch">
+                    <table class="u-full-width padded-table config-table">
+                        <tbody>
+                        <tr class="row">
+                            <td>Preset Name</td>
+                            <td>
+                                <input class="u-full-width" type="text" placeholder="" data-key="PRESET_NAME" id="PRESET_NAME"/>
+                                <span class="switch-description">
+                                    Name of the preset to add (space char is not allowed).
+                                </span>
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+
+            <div class="float-right">
+                <input class="button-primary" type="button" id="button-add" value="Add Preset"/>
+            </div>
+
+            <h4 class="no-margin">Delete Preset</h4>
+            <hr class="tiny-margin"/>
+            <div class="row">
+                <div class="twelve columns configs-switch">
+                    <table class="u-full-width padded-table config-table">
+                        <tbody>
+                        <tr class="row">
+                            <td>Preset Number</td>
+                            <td>
+                                <div id="select-del-container" class="standard-select">
+                                </div>
+                                <span class="switch-description">
+                                    Number of the preset to remove.
+                                </span>
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+
+            <div class="float-right">
+                <input class="button-primary" type="button" id="button-del-all" value="Delete All Preset"/>
+                &nbsp;
+                <input class="button-primary" type="button" id="button-del" value="Delete Preset"/>
+            </div>
+            <div class="u-cf"></div>
+            <!-- settings:begin -->
+            <div id="ptz-cruise">
+                <div class="settings-section">
+                    <h4 class="no-margin">Cruise</h4>
+                    <hr class="tiny-margin"/>
+                    <div class="row">
+                        <div class="twelve columns configs-switch">
+                            <table class="u-full-width padded-table config-table">
+                                <tbody>
+                                    <tr class="row">
+                                        <td>Cruise</td>
+                                        <td>
+                                            <label class="switch small">
+                                                <input type="checkbox" data-key="ptz.cruise"/>
+                                                <span class="slider round"></span>
+                                                <span class="switch-text"></span>
+                                            </label>
+                                            <span class="switch-description">
+                                                The camera turns by itself.
+                                            </span>
+                                        </td>
+                                    </tr>
+                                    <tr class="row">
+                                        <td>Cruise mode</td>
+                                        <td>
+                                            <div class="standard-select">
+                                                <select data-key="ptz.cruise_mode">
+                                                    <option value="presets">Presets</option>
+                                                    <option value="360">360</option>
+                                                </select>
+                                            </div>
+                                            <span class="switch-description">
+                                                Presets: from one preset to the next. 360: all around.
+                                            </span>
+                                        </td>
+                                    </tr>
+                                    <tr class="row">
+                                        <td>Stay on each preset (s)</td>
+                                        <td>
+                                            <input class="u-full-width" type="text" data-type="number" data-key="ptz.cruise_stay"/>
+                                            <span class="switch-description">
+                                                Seconds on each preset, 1-3600 (default 10).
+                                            </span>
+                                        </td>
+                                    </tr>
+                                    <tr class="row">
+                                        <td>Stay on each 360 stop (s)</td>
+                                        <td>
+                                            <input class="u-full-width" type="text" data-type="number" data-key="ptz.cruise_stay_360"/>
+                                            <span class="switch-description">
+                                                Seconds on each stop of the 360 cruise, 1-3600 (default 10).
+                                            </span>
+                                        </td>
+                                    </tr>
+                                    <tr class="row">
+                                        <td>Cruise from</td>
+                                        <td>
+                                            <input class="u-full-width" type="text" data-type="time" data-key="ptz.cruise_start"/>
+                                            <span class="switch-description">
+                                                Start of the cruise period, HH:MM (00:00 and 24:00: all day).
+                                            </span>
+                                        </td>
+                                    </tr>
+                                    <tr class="row">
+                                        <td>Cruise to</td>
+                                        <td>
+                                            <input class="u-full-width" type="text" data-type="time" data-key="ptz.cruise_end"/>
+                                            <span class="switch-description">
+                                                End of the cruise period, HH:MM.
+                                            </span>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                <div class="float-right">
+                    <div class="padded-right save-text" id="save-status"></div>
+                    <input class="button-primary" type="button" id="button-save-cruise" value="Save"/>
+                </div>
+                <div class="u-cf"></div>
+            </div>
+            <!-- settings:end -->
+        </div>
+    </div>
+</div>

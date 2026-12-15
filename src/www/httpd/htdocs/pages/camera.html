@@ -1,0 +1,641 @@
+<div class="row">
+    <div class="twelve columns">
+        <div class="row">
+            <div class="twelve columns">
+                <h3 class="no-margin inline-block" id="header">Camera</h3>
+                <h6 id="loading-status" class="float-right loading-text"></h6>
+            </div>
+        </div>
+        <hr class="tiny-margin"/>
+        <div class="row">
+            <p>
+                Video, audio, streaming, detections and recordings.
+            </p>
+        </div>
+        <div class="settings-section">
+            <h4 class="no-margin">Video &amp; Audio</h4>
+            <hr class="tiny-margin"/>
+            <div class="row">
+                <div class="twelve columns configs-switch">
+                    <table class="u-full-width padded-table config-table">
+                        <tbody>
+                            <tr class="row">
+                                <td>Camera on</td>
+                                <td>
+                                    <label class="switch small">
+                                        <input type="checkbox" data-key="camera.power"/>
+                                        <span class="slider round"></span>
+                                        <span class="switch-text"></span>
+                                    </label>
+                                    <span class="switch-description">
+                                        Switch the video of the camera on or off.
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>Video codec</td>
+                                <td>
+                                    <div class="standard-select">
+                                        <select data-key="video.codec">
+                                            <option value="h264">H.264</option>
+                                            <option value="h265">H.265 (HEVC)</option>
+                                        </select>
+                                    </div>
+                                    <span class="switch-description">
+                                        Codec of the high and low resolution streams.<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>Bitrate high (kbps)</td>
+                                <td>
+                                    <input class="u-full-width" type="text" data-type="number" data-key="video.main_kbps"/>
+                                    <span class="switch-description">
+                                        Bitrate of the high resolution stream, 100-8000 (default 1000).<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>Bitrate low (kbps)</td>
+                                <td>
+                                    <input class="u-full-width" type="text" data-type="number" data-key="video.sub_kbps"/>
+                                    <span class="switch-description">
+                                        Bitrate of the low resolution stream, 50-4000 (default 300).<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>Frame rate</td>
+                                <td>
+                                    <input class="u-full-width" type="text" data-type="number" data-key="video.fps"/>
+                                    <span class="switch-description">
+                                        Frames per second, 1-30 (default 20).<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>Microphone</td>
+                                <td>
+                                    <label class="switch small">
+                                        <input type="checkbox" data-key="audio.enable"/>
+                                        <span class="slider round"></span>
+                                        <span class="switch-text"></span>
+                                    </label>
+                                    <span class="switch-description">
+                                        Audio of the microphone in the streams and the recordings.<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>Audio codec</td>
+                                <td>
+                                    <div class="standard-select">
+                                        <select data-key="audio.codec">
+                                            <option value="aac">AAC</option>
+                                            <option value="alaw">G.711 alaw</option>
+                                            <option value="ulaw">G.711 ulaw</option>
+                                        </select>
+                                    </div>
+                                    <span class="switch-description">
+                                        Codec of the microphone (RTSP and recordings). go2rtc and the browsers play only AAC.<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>Microphone gain</td>
+                                <td>
+                                    <input class="u-full-width" type="text" data-type="number" data-key="audio.mic_gain"/>
+                                    <span class="switch-description">
+                                        Gain of the microphone, 0-31 (default 30).<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>Status LED</td>
+                                <td>
+                                    <label class="switch small">
+                                        <input type="checkbox" data-key="camera.led"/>
+                                        <span class="slider round"></span>
+                                        <span class="switch-text"></span>
+                                    </label>
+                                    <span class="switch-description">
+                                        Status LED on or off.
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>Rotate 180&deg;</td>
+                                <td>
+                                    <label class="switch small">
+                                        <input type="checkbox" data-key="video.rotate"/>
+                                        <span class="slider round"></span>
+                                        <span class="switch-text"></span>
+                                    </label>
+                                    <span class="switch-description">
+                                        Turn the image upside down (ceiling mount).
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>Day/night</td>
+                                <td>
+                                    <div class="standard-select">
+                                        <select data-key="daynight.mode">
+                                            <option value="auto">Automatic</option>
+                                            <option value="day">Always day</option>
+                                            <option value="night">Always night</option>
+                                        </select>
+                                    </div>
+                                    <span class="switch-description">
+                                        Automatic: night vision (IR LEDs on, black and white) when it is dark. Always night: also with light, and after a reboot. Always day: no IR LEDs.
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>IR LED power (%)</td>
+                                <td>
+                                    <input class="u-full-width" type="text" data-type="number" data-key="daynight.ir_led"/>
+                                    <span class="switch-description">
+                                        Power of the IR LEDs at night, 0-100 (0 = off).
+                                    </span>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        <div class="settings-section">
+            <h4 class="no-margin">Watermark</h4>
+            <hr class="tiny-margin"/>
+            <div class="row">
+                <div class="twelve columns configs-switch">
+                    <table class="u-full-width padded-table config-table">
+                        <tbody>
+                            <tr class="row">
+                                <td>Date and time</td>
+                                <td>
+                                    <label class="switch small">
+                                        <input type="checkbox" data-key="osd.time"/>
+                                        <span class="slider round"></span>
+                                        <span class="switch-text"></span>
+                                    </label>
+                                    <span class="switch-description">
+                                        Date and time on the video, the recordings and the snapshots.
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>Date and time position</td>
+                                <td>
+                                    <div class="standard-select">
+                                        <select data-key="osd.time_position" id="OSD_TIME_POSITION">
+                                            <option value="upper-left">Upper left</option>
+                                            <option value="upper-right">Upper right</option>
+                                            <option value="lower-right">Lower right</option>
+                                            <option value="lower-left">Lower left</option>
+                                        </select>
+                                    </div>
+                                    <span class="switch-description">
+                                        Corner of the picture (not the one of the watermark).
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>Watermark</td>
+                                <td>
+                                    <div class="standard-select">
+                                        <select data-key="osd.watermark" id="WATERMARK">
+                                            <option value="off">Off</option>
+                                            <option value="text">Text</option>
+                                            <option value="image">Image</option>
+                                        </select>
+                                    </div>
+                                    <span class="switch-description">
+                                        Text or image drawn on the video, the recordings and the snapshots.
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row watermark-row">
+                                <td>Watermark position</td>
+                                <td>
+                                    <div class="standard-select">
+                                        <select data-key="osd.position" id="OSD_POSITION">
+                                            <option value="upper-left">Upper left</option>
+                                            <option value="upper-right">Upper right</option>
+                                            <option value="lower-right">Lower right</option>
+                                            <option value="lower-left">Lower left</option>
+                                        </select>
+                                    </div>
+                                    <span class="switch-description">
+                                        Corner of the picture (not the one of the date and time).
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row watermark-row watermark-text">
+                                <td>Watermark text</td>
+                                <td>
+                                    <input class="u-full-width" type="text" maxlength="64" data-key="osd.text"/>
+                                    <span class="switch-description">
+                                        At most 64 characters; Latin-1 letters only (accented letters are fine).
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row watermark-row watermark-image">
+                                <td>Watermark image</td>
+                                <td>
+                                    <img id="watermark-img" alt="watermark" style="max-width:100%; display:block;"/>
+                                    <input class="button-primary" type="file" accept="image/*" id="watermark-file"/>
+                                    <span class="switch-description">
+                                        PNG, JPEG, BMP, GIF...: transparency is kept. Larger images are scaled down to 640x320. It is uploaded when chosen and shown at once if "Image" is saved.
+                                        <br/>
+                                        <span id="watermark-status"></span>
+                                    </span>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        <div class="settings-section">
+            <h4 class="no-margin">Streaming</h4>
+            <hr class="tiny-margin"/>
+            <div class="row">
+                <div class="twelve columns configs-switch">
+                    <table class="u-full-width padded-table config-table">
+                        <tbody>
+                            <tr class="row">
+                                <td>RTSP</td>
+                                <td>
+                                    <label class="switch small">
+                                        <input type="checkbox" data-key="rtsp.enable"/>
+                                        <span class="slider round"></span>
+                                        <span class="switch-text"></span>
+                                    </label>
+                                    <span class="switch-description">
+                                        Enable or disable the RTSP server.<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>RTSP server program</td>
+                                <td>
+                                    <div class="standard-select">
+                                        <select data-key="rtsp.alt" id="RTSP_ALT">
+                                            <option value="standard">Standard (live555)</option>
+                                            <option value="go2rtc">go2rtc</option>
+                                        </select>
+                                    </div>
+                                    <span class="switch-description">
+                                        The RTSP server program. go2rtc supports only AAC audio and no backchannel.<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>RTSP stream</td>
+                                <td>
+                                    <div class="standard-select">
+                                        <select data-key="rtsp.stream">
+                                            <option value="high">High</option>
+                                            <option value="low">Low</option>
+                                            <option value="both">Both</option>
+                                        </select>
+                                    </div>
+                                    <span class="switch-description">
+                                        Streams served.<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>RTSP port</td>
+                                <td>
+                                    <input class="u-full-width" type="text" data-type="number" data-key="rtsp.port"/>
+                                    <span class="switch-description">
+                                        TCP port of the RTSP server (default 554).<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>ONVIF</td>
+                                <td>
+                                    <label class="switch small">
+                                        <input type="checkbox" data-key="onvif.enable"/>
+                                        <span class="slider round"></span>
+                                        <span class="switch-text"></span>
+                                    </label>
+                                    <span class="switch-description">
+                                        Enable or disable the ONVIF server. <a href="?page=configurations_onvif">ONVIF settings</a><br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        <div class="settings-section">
+            <h4 class="no-margin">Detection &amp; Recording</h4>
+            <hr class="tiny-margin"/>
+            <div class="row">
+                <div class="twelve columns configs-switch">
+                    <table class="u-full-width padded-table config-table">
+                        <tbody>
+                            <tr class="row">
+                                <td>Motion detection</td>
+                                <td>
+                                    <label class="switch small">
+                                        <input type="checkbox" data-key="detect.motion.enable"/>
+                                        <span class="slider round"></span>
+                                        <span class="switch-text"></span>
+                                    </label>
+                                    <span class="switch-description">
+                                        Detection of the motion in the picture.
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>Motion sensitivity</td>
+                                <td>
+                                    <div class="standard-select">
+                                        <select data-key="detect.motion.sensitivity">
+                                            <option value="low">Low</option>
+                                            <option value="medium">Medium</option>
+                                            <option value="high">High</option>
+                                        </select>
+                                    </div>
+                                    <span class="switch-description">
+                                        Sensitivity of the motion detection.
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>Motion end (s)</td>
+                                <td>
+                                    <input class="u-full-width" type="text" data-type="number" data-key="detect.motion.hold"/>
+                                    <span class="switch-description">
+                                        Seconds without motion before the event ends, 1-600 (default 10).
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>AI human detection</td>
+                                <td>
+                                    <label class="switch small">
+                                        <input type="checkbox" data-key="detect.ai.human"/>
+                                        <span class="slider round"></span>
+                                        <span class="switch-text"></span>
+                                    </label>
+                                    <span class="switch-description">
+                                        Human detection.
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>AI vehicle detection</td>
+                                <td>
+                                    <label class="switch small">
+                                        <input type="checkbox" data-key="detect.ai.vehicle"/>
+                                        <span class="slider round"></span>
+                                        <span class="switch-text"></span>
+                                    </label>
+                                    <span class="switch-description">
+                                        Vehicle detection.
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>AI animal detection</td>
+                                <td>
+                                    <label class="switch small">
+                                        <input type="checkbox" data-key="detect.ai.animal"/>
+                                        <span class="slider round"></span>
+                                        <span class="switch-text"></span>
+                                    </label>
+                                    <span class="switch-description">
+                                        Animal detection.
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>Face detection</td>
+                                <td>
+                                    <label class="switch small">
+                                        <input type="checkbox" data-key="detect.ai.face"/>
+                                        <span class="slider round"></span>
+                                        <span class="switch-text"></span>
+                                    </label>
+                                    <span class="switch-description">
+                                        Face detection.
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row ptz">
+                                <td>Motion tracking</td>
+                                <td>
+                                    <label class="switch small">
+                                        <input type="checkbox" data-key="detect.tracking.enable"/>
+                                        <span class="slider round"></span>
+                                        <span class="switch-text"></span>
+                                    </label>
+                                    <span class="switch-description">
+                                        Turn the camera towards the motion (needs the motion detection).
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row ptz">
+                                <td>Tracking return (s)</td>
+                                <td>
+                                    <input class="u-full-width" type="text" data-type="number" data-key="detect.tracking.return"/>
+                                    <span class="switch-description">
+                                        Seconds without motion before going back, 0-3600 (0 = stay).
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>Sound detection</td>
+                                <td>
+                                    <label class="switch small">
+                                        <input type="checkbox" data-key="detect.sound.abnormal"/>
+                                        <span class="slider round"></span>
+                                        <span class="switch-text"></span>
+                                    </label>
+                                    <span class="switch-description">
+                                        Event when the sound level goes over the threshold.
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>Baby crying detection</td>
+                                <td>
+                                    <label class="switch small">
+                                        <input type="checkbox" data-key="detect.sound.babycry"/>
+                                        <span class="slider round"></span>
+                                        <span class="switch-text"></span>
+                                    </label>
+                                    <span class="switch-description">
+                                        Event when a baby cries.
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>Sound threshold (dB)</td>
+                                <td>
+                                    <input class="u-full-width" type="text" data-type="number" data-key="detect.sound.threshold"/>
+                                    <span class="switch-description">
+                                        Level of the sound detection, 30-90 dB (default 50): lower is more sensitive.
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>Recording on the SD card</td>
+                                <td>
+                                    <div class="standard-select">
+                                        <select data-key="record.mode">
+                                            <option value="motion">On motion</option>
+                                            <option value="always">Always</option>
+                                            <option value="off">Off</option>
+                                        </select>
+                                    </div>
+                                    <span class="switch-description">
+                                        On motion: from a few seconds before each event to a few seconds after it. Always: continuous, a file per minute. Off: no recordings.
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>Seconds before the event</td>
+                                <td>
+                                    <input class="u-full-width" type="text" data-type="number" data-key="record.pre"/>
+                                    <span class="switch-description">
+                                        Recorded before each event, 0-60 (default 5).
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>Seconds after the event</td>
+                                <td>
+                                    <input class="u-full-width" type="text" data-type="number" data-key="record.post"/>
+                                    <span class="switch-description">
+                                        Recorded after each event, 1-300 (default 25).
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>Minimum free space (MB)</td>
+                                <td>
+                                    <input class="u-full-width" type="text" data-type="number" data-key="record.min_free"/>
+                                    <span class="switch-description">
+                                        The oldest recordings are deleted when the free space of the SD card goes below (default 300).
+                                    </span>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        <div class="settings-section">
+            <h4 class="no-margin">FTP Upload</h4>
+            <hr class="tiny-margin"/>
+            <div class="row">
+                <div class="twelve columns configs-switch">
+                    <table class="u-full-width padded-table config-table">
+                        <tbody>
+                            <tr class="row">
+                                <td>FTP upload</td>
+                                <td>
+                                    <label class="switch small">
+                                        <input type="checkbox" data-key="ftp_client.upload"/>
+                                        <span class="slider round"></span>
+                                        <span class="switch-text"></span>
+                                    </label>
+                                    <span class="switch-description">
+                                        Send the recordings to an FTP server.
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>FTP host</td>
+                                <td>
+                                    <input class="u-full-width" type="text" data-key="ftp_client.host"/>
+                                    <span class="switch-description">
+                                        Host or IP address of the FTP server (HOST or HOST:PORT).
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>FTP directory</td>
+                                <td>
+                                    <input class="u-full-width" type="text" data-key="ftp_client.dir"/>
+                                    <span class="switch-description">
+                                        Directory on the FTP server (the user's home if empty).
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>FTP directory tree</td>
+                                <td>
+                                    <label class="switch small">
+                                        <input type="checkbox" data-key="ftp_client.dir_tree"/>
+                                        <span class="slider round"></span>
+                                        <span class="switch-text"></span>
+                                    </label>
+                                    <span class="switch-description">
+                                        The same folders as on the SD card (one per hour) on the FTP server.
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>FTP username</td>
+                                <td>
+                                    <input class="u-full-width" type="text" data-key="ftp_client.username"/>
+                                    <span class="switch-description">
+                                        Username of the FTP server.
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>FTP password</td>
+                                <td>
+                                    <input class="u-full-width" type="password" data-key="ftp_client.password"/>
+                                    <span class="switch-description">
+                                        Password of the FTP server.
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>Delete after upload</td>
+                                <td>
+                                    <label class="switch small">
+                                        <input type="checkbox" data-key="ftp_client.file_delete_after_upload"/>
+                                        <span class="slider round"></span>
+                                        <span class="switch-text"></span>
+                                    </label>
+                                    <span class="switch-description">
+                                        Delete the file on the SD card after the upload.
+                                    </span>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        <div class="float-right">
+            <div class="padded-right save-text" id="save-status"></div>
+            <input class="button-primary" type="button" id="button-save" value="Save Configuration"/>
+        </div>
+    </div>
+</div>

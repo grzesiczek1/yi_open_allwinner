@@ -1,0 +1,51 @@
+#!/bin/bash
+
+set -e
+
+SCRIPT_DIR=$(cd `dirname $0` && pwd)
+cd $SCRIPT_DIR
+
+source env.avd_libmpp
+
+rm -rf "$STAGING"
+mkdir -p "$MPP_INC" "$MPP_LIB" "$STAGING/usr/include/alsa" "$STAGING/usr/lib"
+
+# ALSA, only to compile and link: headers of alsa-lib 1.1.4.1 (./alsa) and
+# lib/libasound.so.2.0.0, the libasound of the camera firmware (/lib, 1.1.4.1),
+# the one avd and talkd use on the camera
+cp -rf ./alsa/. "$STAGING/usr/include/alsa/"
+cp -f ./lib/libasound.so.2.0.0 "$STAGING/usr/lib/"
+ln -sf libasound.so.2.0.0 "$STAGING/usr/lib/libasound.so.2"
+ln -sf libasound.so.2.0.0 "$STAGING/usr/lib/libasound.so"
+
+# user headers of the camera kernel (4.9.118, headers_install of the rebuilt kernel)
+tar xJf ./kernel-headers.tar.xz -C "$STAGING"
+
+# liblog/libion/libcutils/libcdx_*/libglog: the .so of the camera, only to link
+cp -f ./lib/*.so ./lib/libglog.so.0.0.0 "$STAGING/usr/lib/"
+ln -sf libglog.so.0.0.0 "$STAGING/usr/lib/libglog.so.0"
+ln -sf libglog.so.0.0.0 "$STAGING/usr/lib/libglog.so"
+
+# system: libion and libcutils static (some tina.mk link them with -Bstatic)
+P="$SW/system/public"
+for D in libion libcutils; do
+    $MK -C "$P/$D" -f tina.mk MPPCFG_COMPILE_DYNAMIC_LIB=N all
+    cp -f "$P/$D"/*.a "$MPP_LIB/"
+done
+# the samples link libhwdisplay even without VO: empty archive
+${AR} rcs "$MPP_LIB/libhwdisplay.a"
+mkdir -p "$MPP_INC/system/public/libion"
+cp -rf "$P/include" "$MPP_INC/system/public/"
+cp -rf "$P/libion/include" "$MPP_INC/system/public/libion/"
+
+# middleware
+MW="$SW/middleware/sun8iw19p1"
+$MK -C "$MW" -f tina.mk all
+mkdir -p "$MPP_INC/middleware/media/LIBRARY"
+cp -rf "$MW/include" "$MW/config" "$MPP_INC/middleware/"
+cp -rf "$MW/media/include" "$MPP_INC/middleware/media/"
+find "$MW/media" -name '*.a' -exec cp -f {} "$MPP_LIB/" \;
+# there are two libAns.a (lstm and webrtc): the code is built for webrtc
+cp -f "$MW/media/LIBRARY/ans_lib/libwebrtc/libAns.a" "$MPP_LIB/"
+
+echo "libmpp: $(ls "$MPP_LIB" | wc -l) libraries in $MPP_LIB"

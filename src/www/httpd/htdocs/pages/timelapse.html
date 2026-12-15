@@ -1,0 +1,103 @@
+<div class="row">
+    <div class="twelf columns">
+        <h3 class="no-margin" id="header">Time-lapse</h3>
+        <hr class="tiny-margin"/>
+
+        <div class="row">
+            <p>Snapshots at regular intervals and the videos made from them.</p>
+        </div>
+
+        <!-- settings:begin -->
+        <div id="timelapse-settings">
+            <div class="settings-section">
+                <h4 class="no-margin">Settings</h4>
+                <hr class="tiny-margin"/>
+                <div class="row">
+                    <div class="twelve columns configs-switch">
+                        <table class="u-full-width padded-table config-table">
+                            <tbody>
+                                <tr class="row">
+                                    <td>Time-lapse</td>
+                                    <td>
+                                        <label class="switch small">
+                                            <input type="checkbox" data-key="timelapse.enable"/>
+                                            <span class="slider round"></span>
+                                            <span class="switch-text"></span>
+                                        </label>
+                                        <span class="switch-description">
+                                            Take a snapshot at regular intervals.<br/>
+                                            <span class="strong">Applied after a reboot.</span>
+                                        </span>
+                                    </td>
+                                </tr>
+                                <tr class="row">
+                                    <td>Interval</td>
+                                    <td>
+                                        <input class="u-full-width" type="text" data-key="timelapse.dt"/>
+                                        <span class="switch-description">
+                                            Minutes between snapshots: 1-6, 10, 15, 20, 30, 60, 120, 180, 240, 360, 1440.<br/>
+                                            With 1440 add the offset from midnight: 1440+720 = every day at noon.<br/>
+                                            <span class="strong">Applied after a reboot.</span>
+                                        </span>
+                                    </td>
+                                </tr>
+                                <tr class="row">
+                                    <td>Video creation</td>
+                                    <td>
+                                        <input class="u-full-width" type="text" data-key="timelapse.vdt"/>
+                                        <span class="switch-description">
+                                            When to make the video, in crontab syntax ("0 0 * * *": every day at midnight).<br/>
+                                            Disabled if empty or if "FTP push" is on.<br/>
+                                            <span class="strong">Applied after a reboot.</span>
+                                        </span>
+                                    </td>
+                                </tr>
+                                <tr class="row">
+                                    <td>FTP push</td>
+                                    <td>
+                                        <label class="switch small">
+                                            <input type="checkbox" data-key="timelapse.ftp"/>
+                                            <span class="slider round"></span>
+                                            <span class="switch-text"></span>
+                                        </label>
+                                        <span class="switch-description">
+                                            Send the snapshots to the FTP server (settings in the page <a href="?page=camera">Camera</a>) and remove the local file.<br/>
+                                            <span class="strong">Applied after a reboot.</span>
+                                        </span>
+                                    </td>
+                                </tr>
+                                <tr class="row">
+                                    <td>FTP same name</td>
+                                    <td>
+                                        <label class="switch small">
+                                            <input type="checkbox" data-key="timelapse.ftp_same_name"/>
+                                            <span class="slider round"></span>
+                                            <span class="switch-text"></span>
+                                        </label>
+                                        <span class="switch-description">
+                                            Overwrite the file on the FTP server (always the same name).<br/>
+                                            <span class="strong">Applied after a reboot.</span>
+                                        </span>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <div class="float-right">
+                <div class="padded-right save-text" id="save-status"></div>
+                <input class="button-primary" type="button" id="button-save" value="Save"/>
+            </div>
+            <div class="u-cf"></div>
+        </div>
+        <!-- settings:end -->
+
+        <img id="video" width="640" height="360" style="display: none;"></img>
+
+        <h5 class="tiny-margin strong"><div id="title-container"></div></h5>
+        <hr class="no-margin"/>
+
+        <div id="table-container"></div>
+    </div>
+</div>

@@ -1,0 +1,6 @@
+# Allwinner eyesee-mpp SDK (sun8iw19p1 / V831), from the Lindenis V833 tree:
+# only the folders needed by avd (sparse checkout), at a fixed commit
+MPP_REPO=https://github.com/lindenis-org/lindenis-v833-softwinner
+MPP_COMMIT=834a5afe83ec037a38ed0dbed522ff65439eabdf
+MPP_PATHS="eyesee-mpp/middleware/sun8iw19p1 eyesee-mpp/system eyesee-mpp/external/sound_controler"
+MPP_DIR=softwinner

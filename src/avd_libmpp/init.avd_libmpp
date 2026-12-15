@@ -1,0 +1,24 @@
+#!/bin/bash
+
+set -e
+
+SCRIPT_DIR=$(cd `dirname $0` && pwd)
+cd $SCRIPT_DIR
+
+source config.avd_libmpp
+
+rm -rf ./_install
+
+if [ ! -d "$MPP_DIR/.git" ]; then
+    rm -rf "$MPP_DIR"
+    git clone --filter=blob:none --no-checkout "$MPP_REPO" "$MPP_DIR"
+    git -C "$MPP_DIR" sparse-checkout set $MPP_PATHS
+fi
+git -C "$MPP_DIR" checkout -q -f "$MPP_COMMIT"
+git -C "$MPP_DIR" clean -q -fdx
+
+for P in ./patch/mpp-*.patch; do
+    git -C "$MPP_DIR" apply "$SCRIPT_DIR/$P"
+done
+
+# Yi tunings: not compiled in; day.bin/night.bin of each model in the sysroot (YI_ISP_DIR)

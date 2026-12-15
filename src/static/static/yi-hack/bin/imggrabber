@@ -1,0 +1,56 @@
+#!/bin/sh
+#
+# imggrabber - replacement of the yi-hack binary: the JPEG comes from our avd
+# (avd -s: JPEG encoder of the video engine) and is written to stdout, like
+# the original. Same options:
+#   -m MODEL    ignored (avd knows the camera)
+#   -r RES      low, high (default) or WxH (avd sizes, up to 1920x1080)
+#   -w          watermark: the OSD of avd (date and time, text or logo)
+#   -q Q        JPEG quality 1..99 (new; default snapshot.quality of system.json)
+#   -f FILE     not supported: avd can't decode a recorded file (thumb.sh then
+#               uses etc/fallback.jpg)
+#   -t TEXT     ignored (watermark text of -f)
+#   -d          messages of avd on stderr
+# Exit status 0 with the JPEG on stdout, 1 with nothing on stdout.
+
+AVD=/tmp/sd/yi-hack/bin/avd
+RES=high
+OSD=off
+QUALITY=""
+DEBUG=""
+
+usage()
+{
+    echo "usage: imggrabber [-m MODEL] [-r low|high|WxH] [-w] [-q QUALITY] [-d] > FILE.jpg" >&2
+    echo "the JPEG comes from avd (avd -s); -f FILE is not supported" >&2
+}
+
+while getopts "m:r:wq:f:t:dh" OPT; do
+    case $OPT in
+        m) ;;
+        r) RES=$OPTARG ;;
+        w) OSD=on ;;
+        q) QUALITY=$OPTARG ;;
+        f) echo "imggrabber: -f (thumbnail of a recorded file) is not supported" >&2; exit 1 ;;
+        t) ;;
+        d) DEBUG=yes ;;
+        h) usage; exit 0 ;;
+        *) usage; exit 1 ;;
+    esac
+done
+
+case $RES in
+    low|high) ;;
+    *x*) ;;
+    *) echo "imggrabber: invalid resolution $RES" >&2; exit 1 ;;
+esac
+
+TMP_FILE=/tmp/imggrabber.$$.jpg
+trap 'rm -f $TMP_FILE' EXIT INT TERM
+
+if [ -n "$DEBUG" ]; then
+    LD_LIBRARY_PATH=/lib:/usr/lib $AVD -s $TMP_FILE -r $RES -o $OSD ${QUALITY:+-q $QUALITY} || exit 1
+else
+    LD_LIBRARY_PATH=/lib:/usr/lib $AVD -s $TMP_FILE -r $RES -o $OSD ${QUALITY:+-q $QUALITY} 2>/dev/null || exit 1
+fi
+cat $TMP_FILE

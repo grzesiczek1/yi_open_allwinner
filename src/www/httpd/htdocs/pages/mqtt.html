@@ -1,0 +1,408 @@
+<div class="row">
+    <div class="twelve columns">
+        <div class="row">
+            <div class="twelve columns">
+                <h3 class="no-margin inline-block" id="header">MQTT</h3>
+                <h6 id="loading-status" class="float-right loading-text"></h6>
+            </div>
+        </div>
+        <hr class="tiny-margin"/>
+        <div class="row">
+            <p>
+                Events of the camera on an MQTT broker. For MQTT Advertise &amp; Homeassistant MQTT Discovery visit <a href="?page=mqtt_adv">this page</a>.
+            </p>
+        </div>
+        <div class="settings-section">
+            <h4 class="no-margin">Broker</h4>
+            <hr class="tiny-margin"/>
+            <div class="row">
+                <div class="twelve columns configs-switch">
+                    <table class="u-full-width padded-table config-table">
+                        <tbody>
+                            <tr class="row">
+                                <td>MQTT</td>
+                                <td>
+                                    <label class="switch small">
+                                        <input type="checkbox" data-key="network_services.mqtt"/>
+                                        <span class="slider round"></span>
+                                        <span class="switch-text"></span>
+                                    </label>
+                                    <span class="switch-description">
+                                        Enable or disable MQTT.<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>Broker</td>
+                                <td>
+                                    <input class="u-full-width" type="text" data-key="mqtt.ip"/>
+                                    <span class="switch-description">
+                                        IP address or host of the broker.<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>Port</td>
+                                <td>
+                                    <input class="u-full-width" type="text" data-type="number" data-key="mqtt.port"/>
+                                    <span class="switch-description">
+                                        Port of the broker (default 1883).<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>TLS</td>
+                                <td>
+                                    <label class="switch small">
+                                        <input type="checkbox" data-key="mqtt.tls"/>
+                                        <span class="slider round"></span>
+                                        <span class="switch-text"></span>
+                                    </label>
+                                    <span class="switch-description">
+                                        TLS connection (certificates in /tmp/sd/yi-hack/etc/mqtt: ca.crt, client.crt, client.key).<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>Client id</td>
+                                <td>
+                                    <input class="u-full-width" type="text" data-key="mqtt.client_id"/>
+                                    <span class="switch-description">
+                                        Client id.<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>Username</td>
+                                <td>
+                                    <input class="u-full-width" type="text" data-key="mqtt.user"/>
+                                    <span class="switch-description">
+                                        Username, or empty.<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>Password</td>
+                                <td>
+                                    <input class="u-full-width" type="password" data-key="mqtt.password"/>
+                                    <span class="switch-description">
+                                        Password, or empty.<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>Keepalive (s)</td>
+                                <td>
+                                    <input class="u-full-width" type="text" data-type="number" data-key="mqtt.keepalive"/>
+                                    <span class="switch-description">
+                                        Keepalive of the connection.<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>QoS</td>
+                                <td>
+                                    <div class="standard-select">
+                                        <select data-key="mqtt.qos">
+                                            <option value="0">0</option>
+                                            <option value="1">1</option>
+                                            <option value="2">2</option>
+                                        </select>
+                                    </div>
+                                    <span class="switch-description">
+                                        QoS of the messages.<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        <div class="settings-section">
+            <h4 class="no-margin">Topics</h4>
+            <hr class="tiny-margin"/>
+            <div class="row">
+                <div class="twelve columns configs-switch">
+                    <table class="u-full-width padded-table config-table">
+                        <tbody>
+                            <tr class="row">
+                                <td>Prefix</td>
+                                <td>
+                                    <input class="u-full-width" type="text" data-key="mqtt.prefix"/>
+                                    <span class="switch-description">
+                                        Prefix of all the topics.<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>Birth/will topic</td>
+                                <td>
+                                    <input class="u-full-width" type="text" data-key="mqtt.topic_birth_will"/>
+                                    <span class="switch-description">
+                                        Topic (after the prefix).<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>Birth message</td>
+                                <td>
+                                    <input class="u-full-width" type="text" data-key="mqtt.birth_msg"/>
+                                    <span class="switch-description">
+                                        Message when the camera connects.<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>Will message</td>
+                                <td>
+                                    <input class="u-full-width" type="text" data-key="mqtt.will_msg"/>
+                                    <span class="switch-description">
+                                        Message when the camera disconnects.<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>Retain birth/will</td>
+                                <td>
+                                    <label class="switch small">
+                                        <input type="checkbox" data-key="mqtt.retain_birth_will"/>
+                                        <span class="slider round"></span>
+                                        <span class="switch-text"></span>
+                                    </label>
+                                    <span class="switch-description">
+                                        Retained messages.<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>Motion topic</td>
+                                <td>
+                                    <input class="u-full-width" type="text" data-key="mqtt.topic_motion"/>
+                                    <span class="switch-description">
+                                        Topic (after the prefix).<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>Motion start message</td>
+                                <td>
+                                    <input class="u-full-width" type="text" data-key="mqtt.motion_start_msg"/>
+                                    <span class="switch-description">
+                                        Message at the start of the motion.<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>Motion stop message</td>
+                                <td>
+                                    <input class="u-full-width" type="text" data-key="mqtt.motion_stop_msg"/>
+                                    <span class="switch-description">
+                                        Message at the end of the motion.<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>Human message</td>
+                                <td>
+                                    <input class="u-full-width" type="text" data-key="mqtt.ai_human_detection_msg"/>
+                                    <span class="switch-description">
+                                        Message of the AI human detection.<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>Vehicle message</td>
+                                <td>
+                                    <input class="u-full-width" type="text" data-key="mqtt.ai_vehicle_detection_msg"/>
+                                    <span class="switch-description">
+                                        Message of the AI vehicle detection.<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>Animal message</td>
+                                <td>
+                                    <input class="u-full-width" type="text" data-key="mqtt.ai_animal_detection_msg"/>
+                                    <span class="switch-description">
+                                        Message of the AI animal detection.<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>Retain motion</td>
+                                <td>
+                                    <label class="switch small">
+                                        <input type="checkbox" data-key="mqtt.retain_motion"/>
+                                        <span class="slider round"></span>
+                                        <span class="switch-text"></span>
+                                    </label>
+                                    <span class="switch-description">
+                                        Retained messages.<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>Motion image topic</td>
+                                <td>
+                                    <input class="u-full-width" type="text" data-key="mqtt.topic_motion_image"/>
+                                    <span class="switch-description">
+                                        Topic (after the prefix).<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>Motion image delay (s)</td>
+                                <td>
+                                    <input class="u-full-width" type="text" data-type="number" data-key="mqtt.motion_image_delay"/>
+                                    <span class="switch-description">
+                                        Seconds after the start of the motion, 0-5 (decimals allowed).<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>Retain motion image</td>
+                                <td>
+                                    <label class="switch small">
+                                        <input type="checkbox" data-key="mqtt.retain_motion_image"/>
+                                        <span class="slider round"></span>
+                                        <span class="switch-text"></span>
+                                    </label>
+                                    <span class="switch-description">
+                                        Retained messages.<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>Motion files topic</td>
+                                <td>
+                                    <input class="u-full-width" type="text" data-key="mqtt.topic_motion_files"/>
+                                    <span class="switch-description">
+                                        Topic (after the prefix).<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>Retain motion files</td>
+                                <td>
+                                    <label class="switch small">
+                                        <input type="checkbox" data-key="mqtt.retain_motion_files"/>
+                                        <span class="slider round"></span>
+                                        <span class="switch-text"></span>
+                                    </label>
+                                    <span class="switch-description">
+                                        Retained messages.<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>Sound topic</td>
+                                <td>
+                                    <input class="u-full-width" type="text" data-key="mqtt.topic_sound_detection"/>
+                                    <span class="switch-description">
+                                        Topic (after the prefix).<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>Sound start message</td>
+                                <td>
+                                    <input class="u-full-width" type="text" data-key="mqtt.sound_detection_msg"/>
+                                    <span class="switch-description">
+                                        Message at the start of an abnormal sound.<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>Sound stop message</td>
+                                <td>
+                                    <input class="u-full-width" type="text" data-key="mqtt.sound_detection_stop_msg"/>
+                                    <span class="switch-description">
+                                        Message at the end of the abnormal sound.<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>Baby crying topic</td>
+                                <td>
+                                    <input class="u-full-width" type="text" data-key="mqtt.topic_baby_crying"/>
+                                    <span class="switch-description">
+                                        Topic (after the prefix).<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>Baby crying start message</td>
+                                <td>
+                                    <input class="u-full-width" type="text" data-key="mqtt.baby_crying_msg"/>
+                                    <span class="switch-description">
+                                        Message at the start of a baby crying.<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>Baby crying stop message</td>
+                                <td>
+                                    <input class="u-full-width" type="text" data-key="mqtt.baby_crying_stop_msg"/>
+                                    <span class="switch-description">
+                                        Message at the end of the baby crying.<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>Retain sound</td>
+                                <td>
+                                    <label class="switch small">
+                                        <input type="checkbox" data-key="mqtt.retain_sound_detection"/>
+                                        <span class="slider round"></span>
+                                        <span class="switch-text"></span>
+                                    </label>
+                                    <span class="switch-description">
+                                        Retained messages of the sound and baby crying topics.<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        <div class="float-right">
+            <div class="padded-right save-text" id="save-status"></div>
+            <input class="button-primary" type="button" id="button-save" value="Save Configuration"/>
+        </div>
+    </div>
+</div>

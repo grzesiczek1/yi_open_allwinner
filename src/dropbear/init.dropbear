@@ -1,0 +1,31 @@
+#!/bin/bash
+
+SCRIPT_DIR=$(cd `dirname $0` && pwd)
+cd $SCRIPT_DIR
+
+source config.dropbear
+
+rm -rf ./_install
+
+if [ ! -f "${ARCHIVE}" ]; then
+    wget "${MAIN_URL}"
+fi
+
+tar xvf "${ARCHIVE}"
+
+cd "${BUILD_FOLDER}"
+
+#autoconf; autoheader || exit 1
+
+./configure CC=arm-openwrt-linux-gcc \
+    --prefix=$SCRIPT_DIR/_install \
+    CFLAGS="-Os -mcpu=cortex-a7 -mfpu=neon-vfpv4 -I/opt/yi/toolchain-sunxi-musl/toolchain/include -L/opt/yi/toolchain-sunxi-musl/toolchain/lib" \
+    AR=arm-openwrt-linux-ar \
+    RANLIB=arm-openwrt-linux-ranlib \
+    --host=arm \
+    --disable-zlib \
+    --disable-harden \
+    --disable-syslog \
+    || exit 1
+
+cp ../localoptions.h ./ || exit 1
