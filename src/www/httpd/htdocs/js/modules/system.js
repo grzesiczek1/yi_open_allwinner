@@ -45,11 +45,14 @@ APP.system = (function($) {
         configs["WIFI_PASSWORD"] = $('#WIFI_PASSWORD').prop('value');
         configs["WIFI_PASSWORD2"] = $('#WIFI_PASSWORD2').prop('value');
 
+        // both passwords empty with a saved password: wifi.sh keeps the saved one
+        var keep = wifiKeySaved && configs["WIFI_PASSWORD"] == "" && configs["WIFI_PASSWORD2"] == "";
+
         if (configs["WIFI_ESSID"] == "") {
             saveStatusElem.text("Not saved, essid is blank.");
-        } else if (configs["WIFI_PASSWORD"] == "") {
+        } else if (configs["WIFI_PASSWORD"] == "" && !keep) {
             saveStatusElem.text("Not saved, password is blank.");
-        } else if (configs["WIFI_PASSWORD"] == "" || configs["WIFI_PASSWORD"] != configs["WIFI_PASSWORD2"]) {
+        } else if (configs["WIFI_PASSWORD"] != configs["WIFI_PASSWORD2"]) {
             saveStatusElem.text("Not saved, passwords don't match.");
         } else {
             var configData = JSON.stringify(configs);
@@ -78,22 +81,63 @@ APP.system = (function($) {
         }
     }
 
+    // Saved configuration (wifi.sh?action=info): SSID, password set or not
+    // (the password itself is never sent), etc/wpa_supplicant.conf present.
+    var wifiSsid = "";
+    var wifiKeySaved = false;
+
     function updateWiFiPage() {
-        
+        $.ajax({
+            type: "GET",
+            url: 'cgi-bin/wifi.sh?action=info',
+            dataType: "json",
+            success: function(data) {
+                wifiSsid = data.ssid || "";
+                wifiKeySaved = data.key === true;
+                if (wifiSsid != "") {
+                    $('#wifi-saved').empty().append(document.createTextNode("Saved network: "),
+                        $('<span class="strong"></span>').text(wifiSsid), document.createTextNode("."));
+                } else {
+                    $('#wifi-saved').text("No network saved.");
+                }
+                if (wifiKeySaved) {
+                    $('#WIFI_PASSWORD, #WIFI_PASSWORD2').attr('placeholder', '••••••••');
+                    $('#wifi-key-saved').text("A password is saved: leave both fields blank to keep it.");
+                }
+                if (data.file === true) {
+                    $('#wifi-saved').append($('<br/>'), $('<span class="strong"></span>')
+                        .text("etc/wpa_supplicant.conf exists and is used instead of these settings."));
+                }
+                scanWiFi();
+            },
+            error: function(response) {
+                console.log('error', response);
+                scanWiFi();
+            }
+        });
+    }
+
+    // Networks seen by the camera; the saved one is selected (added if not seen)
+    function scanWiFi() {
         $.ajax({
             type: "GET",
             url: 'cgi-bin/wifi.sh?action=scan',
             dataType: "json",
             success: function(data) {
-                var html = "<select id=\"WIFI_ESSID\">";
+                var sel = $('<select id="WIFI_ESSID"></select>');
+                var found = false;
                 for (var i = 0; i < data.wifi.length; i++) {
                     if (data.wifi[i].length > 0) {
-                        html += "<option value=\"" + data.wifi[i] + "\">" + data.wifi[i] + "</option>";
+                        sel.append($('<option></option>').attr('value', data.wifi[i]).text(data.wifi[i]));
+                        if (data.wifi[i] == wifiSsid) found = true;
                     }
                 }
-                html += "<option value=\"Other...\">Other...</option>";
-                html += "</select>"
-                document.getElementById("select-container").innerHTML = html;
+                if (wifiSsid != "" && !found) {
+                    sel.prepend($('<option></option>').attr('value', wifiSsid).text(wifiSsid + " (saved, not seen)"));
+                }
+                sel.append($('<option value="Other...">Other...</option>'));
+                if (wifiSsid != "") sel.val(wifiSsid);
+                $('#select-container').empty().append(sel);
             },
             error: function(response) {
                 console.log('error', response);
