@@ -4,10 +4,12 @@
 OBJECTS_O = onvif_simple_server.o device_service.o media_service.o media2_service.o ptz_service.o events_service.o deviceio_service.o imaging_service.o analytics_service.o analytics_desc.o fault.o conf.o utils_zlib.o log.o ezxml_wrapper.o ezxml/ezxml.o
 OBJECTS_N = onvif_notify_server.o conf.o utils.o log.o ezxml_wrapper.o ezxml/ezxml.o
 OBJECTS_W = wsd_simple_server.o utils.o log.o ezxml_wrapper.o ezxml/ezxml.o
+WOLFSSL_DIR ?= ../../libwolf_01_ssl/_install
+
 ifdef HAVE_WOLFSSL
-INCLUDE = -DHAVE_WOLFSSL -Iextras/wolfssl -Iextras/zlib -Iextras/json-c/build/_install/include -Iextras -ffunction-sections -fdata-sections -lrt
-LIBS_O = -Wl,--gc-sections -Lextras/wolfssl/src/.libs extras/zlib/libz.a extras/json-c/build/libjson-c.a -lpthread -lrt -lwolfssl
-LIBS_N = -Wl,--gc-sections -Lextras/wolfssl/src/.libs extras/json-c/build/libjson-c.a -lpthread -lrt -lwolfssl
+INCLUDE = -DHAVE_WOLFSSL -I$(WOLFSSL_DIR)/include -Iextras/zlib -Iextras/json-c/build/_install/include -Iextras -ffunction-sections -fdata-sections -lrt
+LIBS_O = -Wl,--gc-sections -L$(WOLFSSL_DIR)/lib extras/zlib/libz.a extras/json-c/build/libjson-c.a -lpthread -lrt -lwolfssl
+LIBS_N = -Wl,--gc-sections -L$(WOLFSSL_DIR)/lib extras/json-c/build/libjson-c.a -lpthread -lrt -lwolfssl
 else
 ifdef HAVE_MBEDTLS
 INCLUDE = -DHAVE_MBEDTLS -Iextras/mbedtls/include -Iextras/zlib -Iextras/json-c/build/_install/include -Iextras -ffunction-sections -fdata-sections -lrt

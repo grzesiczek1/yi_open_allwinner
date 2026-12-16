@@ -26,6 +26,7 @@ cd "${BUILD_FOLDER}"
     --host=arm-openwrt-linux \
     --prefix=$CPWD/_install \
     --enable-sni \
+    --enable-base64encode \
     --with-max-rsa-bits=4096 \
     || exit 1
 
