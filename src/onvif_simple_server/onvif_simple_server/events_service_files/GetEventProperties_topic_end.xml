@@ -1,8 +1,0 @@
-                                </tt:Source>
-                                <tt:Data>
-                                    <tt:SimpleItemDescription Name="%DATA_NAME%" Type="%DATA_TYPE%"/>
-                                </tt:Data>
-                            </tt:MessageDescription>
-                        %TOPIC_L3_END%
-                    %TOPIC_L2_END%
-                %TOPIC_L1_END%

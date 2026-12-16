@@ -1,2 +1,0 @@
-                <%ELEMENT% Name="%TYPE%" fixed="true" maxInstances="%MAX_INSTANCES%">
-                    <tt:Parameters>
