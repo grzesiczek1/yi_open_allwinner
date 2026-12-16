@@ -68,6 +68,7 @@
         {"k": "detect.ai.vehicle", "t": "bool", "a": "hup", "d": false},
         {"k": "detect.ai.animal", "t": "bool", "a": "hup", "d": false},
         {"k": "detect.ai.face", "t": "bool", "a": "hup", "d": false},
+        {"k": "detect.ai.fps", "t": "int", "min": 1, "max": 30, "a": "hup", "d": 5},
         {"k": "detect.tracking.enable", "t": "bool", "a": "hup", "d": false},
         {"k": "detect.tracking.return", "t": "int", "min": 0, "max": 3600, "a": "hup", "d": 30},
         {"k": "detect.sound.abnormal", "t": "bool", "a": "hup", "d": false},

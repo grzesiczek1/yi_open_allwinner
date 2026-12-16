@@ -33,7 +33,14 @@ LDFLAGS := -L$(MPPLIB) -L$(STAGING)/usr/lib -Wl,-rpath-link=$(STAGING)/usr/lib \
     -Wl,-Bstatic -Wl,--start-group $(addprefix -l,$(STATIC_LIBS)) -Wl,--end-group \
     -Wl,-Bdynamic $(addprefix -l,$(SHARED_LIBS)) -Wl,--wrap=printf
 
-OBJS := avd.o fshare.o log.o daynight.o json.o config.o motion.o track.o audio.o sound.o osd.o snapshot.o
+# NPU runtime (npu/README):
+# y623-mainline https://github.com/k0tletki/y623-mainline netcore (0BSD)
+# NVDLA firmware https://github.com/nvdla/sw (BSD-3)
+NPU_OBJS := npu/netcore.o npu/nn.o npu/port.o $(patsubst %.c,%.o,$(wildcard npu/fw/*.c))
+NPU_CFLAGS := -std=gnu11 -DDLA_2_CONFIG -include npu/compat.h -Inpu/inc -Inpu/fw/include -Inpu/fw -Wno-unused
+
+OBJS := avd.o fshare.o log.o daynight.o json.o config.o motion.o track.o audio.o sound.o osd.o snapshot.o ai.o \
+    $(NPU_OBJS)
 
 all: avd
 
@@ -43,6 +50,9 @@ avd: $(OBJS)
 
 %.o: %.c fshare.h
 	$(CC) $(CFLAGS) -c -o $@ $<
+
+npu/%.o: npu/%.c
+	$(CC) $(CFLAGS) $(NPU_CFLAGS) -c -o $@ $<
 
 clean:
 	rm -f avd $(OBJS)

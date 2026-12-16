@@ -62,6 +62,7 @@
 #include "sound.h"
 #include "osd.h"
 #include "snapshot.h"
+#include "ai.h"
 
 /** @brief Default configuration file. */
 #define DEFAULT_CONFIG "/tmp/sd/yi-hack/etc/system.json"
@@ -96,6 +97,15 @@ static struct vstream vs[2] = {
     { "main", 0, 0, 1920, 1080, 20, 1000, 40, 1024 * 1024, 320 * 1024, PT_H264, FT_MAIN },
     { "sub",  1, 1,  640,  360, 20,  300, 40, 512 * 1024, 128 * 1024, PT_H264, FT_SUB },
 };
+
+/**
+ * @brief VIPP of the AI detection: the network input size (320x192 has a 16:9 picture of
+ * 320x180), scaled by the hardware, no encoder. Created at the start when the detection
+ * is on (a VIPP can't be added once the ISP runs); without it ai.c uses the sub stream.
+ */
+static struct vstream ai_vs = { "ai", 2, -1, 320, 180, 20 };
+/** @brief #ai_vs created. */
+static int ai_vipp;
 
 /** @brief Set by the signals: exit (SIGINT, SIGTERM), reload the configuration (SIGHUP). */
 static volatile sig_atomic_t quit, reload;
@@ -388,9 +398,12 @@ static int vipp_start(struct vstream *s)
     a.nplanes = 2;
     a.wdr_mode = cfg_wdr ? 2 : 0;                  /* ISP_COMANDING_MODE: the kernel falls back to normal */
 
+    /* without its device (vincN disabled in the device tree) CreateVipp fails and cleans up */
     if (AW_MPI_VI_CreateVipp(s->vipp) != SUCCESS) return -1;
-    if (AW_MPI_VI_SetVippAttr(s->vipp, &a) != SUCCESS) return -1;
-    if (AW_MPI_VI_EnableVipp(s->vipp) != SUCCESS) return -1;
+    if (AW_MPI_VI_SetVippAttr(s->vipp, &a) != SUCCESS || AW_MPI_VI_EnableVipp(s->vipp) != SUCCESS) {
+        AW_MPI_VI_DestoryVipp(s->vipp);
+        return -1;
+    }
     return 0;
 }
 
@@ -487,7 +500,7 @@ static void venc_stop(struct vstream *s)
 /**
  * @brief Debug: save one NV21 frame of the sub VIPP and print the Y statistics.
  *
- * Virtual channel 2: 1 is used by motion.c.
+ * Virtual channel 2 (1 is used by motion.c): before the start of ai.c, which uses it.
  *
  * @param path file
  */
@@ -547,6 +560,8 @@ static struct motion_cfg md = {
     .enable = 1, .method = MOTION_SOFTWARE, .sensitivity = MOTION_MEDIUM, .hold = 10, .chn = 1,
     .track = { .enable = 0, .ret = 30 },
 };
+/** @brief AI detection (NPU): sub VIPP channel 2, shared with debug.dump_yuv (done before the start). */
+static struct ai_cfg ai = { .fps = 5, .chn = 2 };
 
 /** @brief Configuration file: every option of avd (see system.json). */
 static const struct cfg_item cfg_items[] = {
@@ -577,6 +592,11 @@ static const struct cfg_item cfg_items[] = {
     { "detect.motion.hold", CFG_INT, &md.hold, 1, 600, NULL, "seconds without motion before the stop event" },
     { "detect.tracking.enable", CFG_BOOL, &md.track.enable, 0, 0, NULL, "PTZ: turn the camera towards the motion (needs detect.motion.enable)" },
     { "detect.tracking.return", CFG_INT, &md.track.ret, 0, 3600, NULL, "PTZ: seconds without motion before going back, 0 = stay" },
+    { "detect.ai.human", CFG_BOOL, &ai.human, 0, 0, NULL, "", 1 },
+    { "detect.ai.animal", CFG_BOOL, &ai.animal, 0, 0, NULL, "", 1 },
+    { "detect.ai.vehicle", CFG_BOOL, &ai.vehicle, 0, 0, NULL, "", 1 },
+    { "detect.ai.face", CFG_BOOL, &ai.face, 0, 0, NULL, "", 1 },
+    { "detect.ai.fps", CFG_INT, &ai.fps, 1, 30, NULL, "AI detection on the NPU (people, animals, vehicles: detect.ai.human/animal/vehicle): frames analysed per second" },
     { "detect.sound.abnormal", CFG_BOOL, &snd.abnormal, 0, 0, NULL, "abnormal (loud) sound detection" },
     { "detect.sound.babycry", CFG_BOOL, &snd.babycry, 0, 0, NULL, "baby crying detection" },
     { "detect.sound.threshold", CFG_INT, &snd.threshold, 30, 90, NULL, "abnormal sound level in dB (full scale = 94 dB); baby crying: relative to the room noise" },
@@ -676,6 +696,7 @@ struct cfg_saved {
     struct osd_cfg osd;             /**< OSD */
     struct audio_cfg ac;            /**< audio */
     struct snapshot_cfg snap;       /**< snapshots */
+    struct ai_cfg ai;               /**< AI detection */
     int mirror, flip, codec, fps, gop, kbps[2], fshare, debug;  /**< the other options */
 };
 
@@ -691,6 +712,7 @@ static void cfg_save(struct cfg_saved *c)
     c->osd = osd;
     c->ac = ac;
     c->snap = snap;
+    c->ai = ai;
     c->mirror = mirror;
     c->flip = flip;
     c->codec = cfg_codec;
@@ -714,6 +736,7 @@ static void cfg_restore(const struct cfg_saved *c)
     osd = c->osd;
     ac = c->ac;
     snap = c->snap;
+    ai = c->ai;
     mirror = c->mirror;
     flip = c->flip;
     cfg_codec = c->codec;
@@ -799,6 +822,12 @@ static void config_reload(const char *path)
     if (md_changed) {
         motion_stop();
         if (motion_start(&md) < 0) fprintf(stderr, "avd: motion detection start failed\n");
+    }
+    ai.hold = md.hold;
+    ai.debug = debug;
+    if (memcmp(&ai, &old.ai, sizeof(ai)) != 0) {
+        ai_stop();
+        if (ai_start(&ai) < 0) fprintf(stderr, "avd: AI detection start failed\n");
     }
     snd.debug = debug;
     if (memcmp(&snd, &old.snd, sizeof(snd)) != 0) {
@@ -934,6 +963,10 @@ int main(int argc, char **argv)
             goto out_sys;
         }
     }
+    if (ai.human || ai.animal || ai.vehicle) {
+        ai_vipp = vipp_start(&ai_vs) == 0;
+        if (!ai_vipp) fprintf(stderr, "avd: AI vipp %d start failed, the AI uses the sub stream\n", ai_vs.vipp);
+    }
     /* debug: AVD_NO_ISP=1 leaves the ISP without the 3A thread (default registers) */
     if (!getenv("AVD_NO_ISP")) AW_MPI_ISP_Run(ISP_DEV);
     /*
@@ -993,7 +1026,7 @@ int main(int argc, char **argv)
         snap.height[i] = vs[i].height;
     }
     snap.chn[0] = 1;            /* main VIPP: 0 = encoder */
-    snap.chn[1] = 3;            /* sub VIPP: 0 = encoder, 1 = motion, 2 = dump_yuv */
+    snap.chn[1] = 3;            /* sub VIPP: 0 = encoder, 1 = motion, 2 = dump_yuv, and the AI without its VIPP */
     snap.venc = 2;
     snap.debug = debug;
     if (snapshot_start(&snap) < 0) fprintf(stderr, "avd: snapshot start failed\n");
@@ -1003,6 +1036,19 @@ int main(int argc, char **argv)
         sleep(3);
         dump_yuv(yuv_file);
     }
+    /* AI detection on the sub stream (after dump_yuv: same virtual channel) */
+    ai.vipp = vs[1].vipp;
+    ai.width = vs[1].width;
+    ai.height = vs[1].height;
+    if (ai_vipp) {                              /* its own VIPP: channel 0 */
+        ai.vipp = ai_vs.vipp;
+        ai.chn = 0;
+        ai.width = ai_vs.width;
+        ai.height = ai_vs.height;
+    }
+    ai.hold = md.hold;
+    ai.debug = debug;
+    if (ai_start(&ai) < 0) fprintf(stderr, "avd: AI detection start failed\n");
     while (!quit) {
         pause();
         if (reload && !quit) {
@@ -1013,6 +1059,7 @@ int main(int argc, char **argv)
     printf("avd: exiting\n");
     ret = 0;
 
+    ai_stop();
     snapshot_stop();
     audio_stop();
     if (ac.sound) sound_end();          /* stop of the sound events in progress */
@@ -1024,6 +1071,10 @@ out_venc:
     for (i = 1; i >= 0; i--) venc_stop(&vs[i]);
     if (!getenv("AVD_NO_ISP")) AW_MPI_ISP_Stop(ISP_DEV);
 out_sys:
+    if (ai_vipp) {
+        AW_MPI_VI_DisableVipp(ai_vs.vipp);
+        AW_MPI_VI_DestoryVipp(ai_vs.vipp);
+    }
     for (i = 1; i >= 0; i--) {
         AW_MPI_VI_DisableVipp(vs[i].vipp);
         AW_MPI_VI_DestoryVipp(vs[i].vipp);

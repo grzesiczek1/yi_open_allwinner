@@ -1,0 +1,12 @@
+NPU runtime of avd (detect.ai, src/ai.c): runs a network compiled by the y623-mainline
+ml/compiler.py (.nnp) on the V831 NPU through /dev/npu (kernel/work/npu/sun8i_npu_bsp.c).
+
+- netcore.c, nn.c, nn.h, nrt.h, port.c, compat.h: y623-mainline userspace/persond,
+  BSD Zero Clause License (LICENSE.0BSD), with the V831 BSP fixes (one task per op,
+  weight chunks per step, task tables in plain memory) and net_unload() /
+  nrt_set_poll_us() for avd.
+- fw/: NVIDIA NVDLA firmware, BSD 3-Clause (fw/LICENSE = https://github.com/nvdla/sw/blob/master/LICENSE).
+  Unmodified copy of https://github.com/nvdla/sw/tree/master/kmd/firmware (commit 79538ba, 2019-09-29;
+  checked file by file on 2026-12-16), plus include/nvdla_interface.h from kmd/include of the same commit.
+  Not copied: Makefile, include/opendla_initial.h.
+- inc/linux/sun8i-npu.h: uAPI of the kernel driver (GPL-2.0 WITH Linux-syscall-note).

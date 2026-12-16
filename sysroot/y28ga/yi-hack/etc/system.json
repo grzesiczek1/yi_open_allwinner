@@ -192,7 +192,8 @@
             "human": false,
             "face": false,
             "vehicle": false,
-            "animal": false
+            "animal": false,
+            "fps": 5
         }
     },
     "osd": {

@@ -54,6 +54,7 @@ static int s_cruise, s_cruise_mode = 1, s_stay = 10, s_stay360 = 10, s_cstart, s
 /** @brief Power schedules. */
 static int s_on, s_on_days, s_on_time, s_off, s_off_days, s_off_time;
 /** @brief Keys of avd: same defaults as avd. */
+static int s_ai_fps = 5;    /**< detect.ai.fps of avd: only known, never written */
 static int s_mirror, s_sens = 1, s_dn, s_track, s_mic = 1, s_babycry, s_abnormal, s_threshold = 50;
 
 /** @brief Buffers of the strings converted from the state. */
@@ -79,6 +80,7 @@ static const struct cfg_item items[] = {
     { "detect.ai.face", CFG_BOOL, &s_face, 0, 0, NULL, "face detection (ipc_cmd -c)" },
     { "detect.ai.vehicle", CFG_BOOL, &s_vehicle, 0, 0, NULL, "AI vehicle detection (ipc_cmd -E)" },
     { "detect.ai.animal", CFG_BOOL, &s_animal, 0, 0, NULL, "AI animal detection (ipc_cmd -N)" },
+    { "detect.ai.fps", CFG_INT, &s_ai_fps, 1, 30, NULL, "", 1 },   /* avd's, here so that detect.ai is complete */
     { "ptz.position", CFG_STRING, &s_pos, 0, 0, NULL, "x,y in steps: position at start (the last one), empty = default" },
     { "ptz.preset_0", CFG_STRING, &s_preset[0], 0, 0, NULL, "x,y in steps, empty = none" },
     { "ptz.preset_1", CFG_STRING, &s_preset[1], 0, 0, NULL, "" },
