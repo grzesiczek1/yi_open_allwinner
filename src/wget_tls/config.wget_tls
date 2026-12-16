@@ -1,0 +1,8 @@
+#!/bin/bash
+
+CACERT_DATE="2026-12-03"
+CACERT_URL=https://curl.se/ca/cacert-${CACERT_DATE}.pem
+CACERT="cacert-${CACERT_DATE}.pem"
+CACERT_SHA256="e356a5219f234da64b8589947e3a6f1ed9fc0906358c8d354d804bf3c0ff2f12"
+
+WOLFSSL_DIR="../libwolf_01_ssl/_install"

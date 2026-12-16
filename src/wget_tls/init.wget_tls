@@ -1,0 +1,14 @@
+#!/bin/bash
+
+SCRIPT_DIR=$(cd `dirname $0` && pwd)
+cd $SCRIPT_DIR
+
+rm -rf ./_install
+
+source config.wget_tls
+
+# Mozilla CA bundle, extracted by curl.se
+if [ ! -f "${CACERT}" ]; then
+    wget "${CACERT_URL}"
+fi
+echo "${CACERT_SHA256}  ${CACERT}" | sha256sum -c - || exit 1

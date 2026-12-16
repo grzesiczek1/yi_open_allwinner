@@ -1,0 +1,12 @@
+#!/bin/bash
+
+SCRIPT_DIR=$(cd `dirname $0` && pwd)
+cd $SCRIPT_DIR
+
+source config.wget_tls
+
+mkdir -p ../../build/yi-hack/bin/ || exit 1
+mkdir -p ../../build/yi-hack/etc/ssl/ || exit 1
+
+cp ./_install/bin/wget_tls ../../build/yi-hack/bin/
+cp ./${CACERT} ../../build/yi-hack/etc/ssl/cacert.pem

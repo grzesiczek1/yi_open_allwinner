@@ -1,0 +1,16 @@
+#!/bin/bash
+
+set -e
+
+SCRIPT_DIR=$(cd `dirname $0` && pwd)
+cd $SCRIPT_DIR
+
+source config.wget_tls
+
+mkdir -p ./_install/bin
+
+arm-openwrt-linux-gcc -Os -mcpu=cortex-a7 -mfpu=neon-vfpv4 -Wall \
+    -I${WOLFSSL_DIR}/include -L${WOLFSSL_DIR}/lib \
+    -o ./_install/bin/wget_tls wget_tls.c -lwolfssl
+
+arm-openwrt-linux-strip ./_install/bin/wget_tls

@@ -1,0 +1,12 @@
+--- a/networking/wget.c	2026-12-16 14:13:05.076326201 +0100
++++ b/networking/wget.c	2026-12-16 14:13:05.096326174 +0100
+@@ -710,7 +710,8 @@
+ 		xmove_fd(2, 3);
+ 		xopen("/dev/null", O_RDWR);
+ 		memset(&argv, 0, sizeof(argv));
+-		argv[0] = (char*)"openssl";
++		/* wget_tls, TLS helper built on wolfSSL */
++		argv[0] = (char*)"wget_tls";
+ 		argv[1] = (char*)"s_client";
+ 		argv[2] = (char*)"-quiet";
+ 		argv[3] = (char*)"-connect";
