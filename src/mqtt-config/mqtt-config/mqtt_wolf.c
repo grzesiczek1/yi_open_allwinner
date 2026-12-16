@@ -1,25 +1,30 @@
+/**
+ * @file mqtt_wolf.c
+ * @brief MQTT client on wolfMQTT (the default; TLS with wolfSSL).
+ */
 #ifndef USE_MOSQUITTO
 #include "mqtt-config.h"
 #include "mqtt.h"
 
-static MqttNet wolf_net;
-static MqttClient wolf_client;
-static mqtt_conf_t *mqtt_conf;
+static MqttNet wolf_net;            /**< network callbacks */
+static MqttClient wolf_client;      /**< the client */
+static mqtt_conf_t *mqtt_conf;      /**< the settings (mqtt_set_conf()) */
 
-unsigned char tx_buf[MQTT_MAX_PACKET_SZ];
-unsigned char rx_buf[MQTT_MAX_PACKET_SZ];
+unsigned char tx_buf[MQTT_MAX_PACKET_SZ];   /**< send buffer */
+unsigned char rx_buf[MQTT_MAX_PACKET_SZ];   /**< receive buffer */
 
-word16 packet_id = 0;
+word16 packet_id = 0;   /**< id of the last SUBSCRIBE or UNSUBSCRIBE */
 
+/** State of the connection */
 enum conn_states {CONN_DISCONNECTED, CONN_CONNECTING, CONN_CONNECTED};
-static enum conn_states conn_state;
+static enum conn_states conn_state;     /**< state of the connection */
 
 static int init_wolf_instance();
 static int mqtt_tls_cb(MqttClient* client);
 static int mqtt_message_cb(MqttClient *client, MqttMessage *msg,
                            byte msg_new, byte msg_done);
 
-static time_t last_ping = 0;
+static time_t last_ping = 0;    /**< time of the last ping */
 
 extern int debug;
 extern volatile sig_atomic_t run;
@@ -30,11 +35,20 @@ extern volatile sig_atomic_t run;
 *
 *******************************************************************************/
 
+/** Socket of the network callbacks */
 struct net_ctx {
-    int sockfd;
+    int sockfd;     /**< the socket, -1 if closed */
 };
-struct net_ctx ctx;
+struct net_ctx ctx;     /**< the only connection */
 
+/**
+ * @brief Connects the socket (wolfMQTT network callback).
+ * @param context struct net_ctx
+ * @param host broker name or address
+ * @param port broker port
+ * @param timeout_ms unused
+ * @return MQTT_CODE_SUCCESS, negative on errors
+ */
 static int net_connect(void *context, const char *host, word16 port, int timeout_ms)
 {
     (void)timeout_ms;
@@ -72,6 +86,14 @@ static int net_connect(void *context, const char *host, word16 port, int timeout
     return MQTT_CODE_SUCCESS;
 }
 
+/**
+ * @brief Sends a buffer (wolfMQTT network callback).
+ * @param context struct net_ctx
+ * @param buf the data
+ * @param buf_len its length
+ * @param timeout_ms unused
+ * @return bytes sent, negative on errors
+ */
 static int net_write(void *context, const byte *buf, int buf_len, int timeout_ms)
 {
     (void) timeout_ms;
@@ -84,6 +106,14 @@ static int net_write(void *context, const byte *buf, int buf_len, int timeout_ms
     return sent;
 }
 
+/**
+ * @brief Receives up to buf_len bytes, waiting at most timeout_ms (wolfMQTT network callback).
+ * @param context struct net_ctx
+ * @param buf the buffer
+ * @param buf_len its size
+ * @param timeout_ms longest wait
+ * @return bytes received, MQTT_CODE_ERROR_TIMEOUT, or negative on errors
+ */
 static int net_read(void *context, byte *buf, int buf_len, int timeout_ms)
 {
     struct net_ctx *ctx = (struct net_ctx *) context;
@@ -117,6 +147,11 @@ static int net_read(void *context, byte *buf, int buf_len, int timeout_ms)
 }
 
 
+/**
+ * @brief Closes the socket (wolfMQTT network callback).
+ * @param context struct net_ctx
+ * @return MQTT_CODE_SUCCESS
+ */
 static int net_disconnect(void *context)
 {
     struct net_ctx *ctx = (struct net_ctx *) context;
@@ -162,6 +197,10 @@ void stop_mqtt(void)
     MqttClient_DeInit(&wolf_client);
 }
 
+/**
+ * @brief Sets the network callbacks and initializes the client.
+ * @return 0 on success, -2 on errors
+ */
 static int init_wolf_instance()
 {
     int rc;
@@ -256,6 +295,12 @@ void mqtt_loop(void) {
     }
 }
 
+/**
+ * @brief Sets up TLS: the broker is checked with CA_CERT; client certificate
+ *        and key are used if both exist.
+ * @param client the client
+ * @return WOLFSSL_SUCCESS, WOLFSSL_FAILURE on errors
+ */
 static int mqtt_tls_cb(MqttClient* client)
 {
     client->tls.ctx = wolfSSL_CTX_new(wolfTLSv1_2_client_method());
@@ -286,6 +331,15 @@ static int mqtt_tls_cb(MqttClient* client)
     return WOLFSSL_SUCCESS;
 }
 
+/**
+ * @brief Handles a message of \<prefix\>/cmnd/...: dump of the settings or
+ *        command (validate.c).
+ * @param client the client
+ * @param msg the message
+ * @param msg_new 1 for the first part of the message
+ * @param msg_done 1 for the last part (only whole messages are handled)
+ * @return MQTT_CODE_SUCCESS, negative if it isn't a command
+ */
 static int mqtt_message_cb(MqttClient *client, MqttMessage *msg,
                            byte msg_new, byte msg_done)
 {

@@ -1,6 +1,24 @@
 /*
- * json.c - minimal JSON parser (see json.h)
+ * Copyright (c) 2026 roleo.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, version 3.
+ *
+ * This program is distributed in the hope that it will be useful, but
+ * WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
+ * General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <http://www.gnu.org/licenses/>.
  */
+
+/**
+ * @file json.c
+ * @brief Minimal JSON parser (see json.h).
+ */
+
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -8,16 +26,23 @@
 
 #include "json.h"
 
+/** @brief Maximum nesting of arrays and objects. */
 #define MAX_DEPTH 32
 
+/** @brief State of the parser. */
 struct parser {
-    const char *s, *p, *line_start;
-    int line;
-    char *err;
-    size_t errlen;
-    int failed;
+    const char *s, *p, *line_start;     /**< start of the text, current position, start of the current line */
+    int line;                           /**< current line, from 1 */
+    char *err;                          /**< error message buffer */
+    size_t errlen;                      /**< size of err */
+    int failed;                         /**< an error was reported (only the first one is kept) */
 };
 
+/**
+ * @brief Report an error at the current position (only the first one is kept).
+ * @param ps  parser
+ * @param fmt printf format of the message, followed by its arguments
+ */
 static void fail(struct parser *ps, const char *fmt, ...)
 {
     va_list ap;
@@ -32,6 +57,10 @@ static void fail(struct parser *ps, const char *fmt, ...)
     va_end(ap);
 }
 
+/**
+ * @brief Skip white space, counting the lines.
+ * @param ps parser
+ */
 static void skip_ws(struct parser *ps)
 {
     for (;;) {
@@ -46,6 +75,12 @@ static void skip_ws(struct parser *ps)
     }
 }
 
+/**
+ * @brief New node at the current line.
+ * @param ps parser
+ * @param t  type of the node
+ * @return the node, or NULL if out of memory (reported)
+ */
 static struct json *new_node(struct parser *ps, enum json_type t)
 {
     struct json *j = calloc(1, sizeof(*j));
@@ -59,6 +94,12 @@ static struct json *new_node(struct parser *ps, enum json_type t)
     return j;
 }
 
+/**
+ * @brief Decode 4 hex digits.
+ * @param p the digits
+ * @param v receives the value
+ * @return 0, or -1 if a character is not a hex digit
+ */
 static int hex4(const char *p, unsigned *v)
 {
     int i;
@@ -75,7 +116,14 @@ static int hex4(const char *p, unsigned *v)
     return 0;
 }
 
-/* String at ps->p (on the opening quote): returns a malloc'ed decoded copy */
+/**
+ * @brief Parse the string at ps->p (on the opening quote).
+ *
+ * Escapes are decoded, \\uXXXX (and surrogate pairs) to UTF-8.
+ *
+ * @param ps parser
+ * @return a malloc'ed decoded copy, or NULL on errors (reported)
+ */
 static char *parse_string(struct parser *ps)
 {
     const char *p = ps->p + 1;
@@ -165,6 +213,13 @@ static char *parse_string(struct parser *ps)
 
 static struct json *parse_value(struct parser *ps, int depth);
 
+/**
+ * @brief Parse an object or an array at ps->p (on the opening bracket).
+ * @param ps     parser
+ * @param depth  nesting level
+ * @param object 1 for an object, 0 for an array
+ * @return the node with its children, or NULL on errors (reported)
+ */
 static struct json *parse_container(struct parser *ps, int depth, int object)
 {
     struct json *j = new_node(ps, object ? JSON_OBJECT : JSON_ARRAY), **tail;
@@ -221,6 +276,12 @@ static struct json *parse_container(struct parser *ps, int depth, int object)
     return NULL;
 }
 
+/**
+ * @brief Parse a value at ps->p (white space before it is skipped).
+ * @param ps    parser
+ * @param depth nesting level (at most #MAX_DEPTH)
+ * @return the node, or NULL on errors (reported)
+ */
 static struct json *parse_value(struct parser *ps, int depth)
 {
     struct json *j;
@@ -273,6 +334,7 @@ static struct json *parse_value(struct parser *ps, int depth)
     return NULL;
 }
 
+/** @brief Parse text (see json.h). */
 struct json *json_parse(const char *text, char *err, size_t errlen)
 {
     struct parser ps = { text, text, text, 1, err, errlen, 0 };
@@ -290,6 +352,7 @@ struct json *json_parse(const char *text, char *err, size_t errlen)
     return j;
 }
 
+/** @brief Free a node and its siblings (see json.h). */
 void json_free(struct json *j)
 {
     while (j) {
@@ -302,6 +365,7 @@ void json_free(struct json *j)
     }
 }
 
+/** @brief Member by name or dotted path (see json.h). */
 struct json *json_get(const struct json *obj, const char *path)
 {
     const char *dot;
@@ -322,6 +386,7 @@ struct json *json_get(const struct json *obj, const char *path)
     return NULL;
 }
 
+/** @brief Name of a type (see json.h). */
 const char *json_type_name(enum json_type t)
 {
     static const char *names[] = { "null", "boolean", "number", "string", "array", "object" };
@@ -332,6 +397,7 @@ const char *json_type_name(enum json_type t)
 /* ------------------------------------------------------------------------ */
 /* building and writing                                                     */
 
+/** @brief New empty node (see json.h). */
 struct json *json_new(enum json_type t)
 {
     struct json *j = calloc(1, sizeof(*j));
@@ -340,6 +406,7 @@ struct json *json_new(enum json_type t)
     return j;
 }
 
+/** @brief Member at a dotted path, created if missing (see json.h). */
 struct json *json_set(struct json *obj, const char *path, enum json_type t)
 {
     const char *dot;
@@ -384,6 +451,12 @@ struct json *json_set(struct json *obj, const char *path, enum json_type t)
     return NULL;
 }
 
+/**
+ * @brief Write a string as JSON, escaping quotes, backslashes and control
+ *        characters (NULL is written as "").
+ * @param f output
+ * @param s string
+ */
 static void write_string(FILE *f, const char *s)
 {
     fputc('"', f);
@@ -399,6 +472,15 @@ static void write_string(FILE *f, const char *s)
     fputc('"', f);
 }
 
+/**
+ * @brief Write a value as indented JSON (4 spaces per level), recursively.
+ *
+ * Integral numbers are written without decimals, the others with %.10g.
+ *
+ * @param f     output
+ * @param j     value
+ * @param level indentation level
+ */
 static void write_value(FILE *f, const struct json *j, int level)
 {
     const struct json *c;
@@ -432,6 +514,7 @@ static void write_value(FILE *f, const struct json *j, int level)
     }
 }
 
+/** @brief Write the tree as indented JSON (see json.h). */
 void json_write(FILE *f, const struct json *j)
 {
     write_value(f, j, 0);

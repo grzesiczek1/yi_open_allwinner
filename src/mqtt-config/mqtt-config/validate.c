@@ -1,5 +1,8 @@
-/*
- * Commands received on <prefix>/cmnd/...:
+/**
+ * @file validate.c
+ * @brief Commands received on \<prefix\>/cmnd/...
+ *
+ * @verbatim
  *   <page>, empty payload       publish the settings of the page (conf2mqtt.sh:
  *                               <prefix>/stat/<page>/<key>)
  *   <page>/<key> VALUE          change a setting, names of system.json
@@ -9,6 +12,7 @@
  *   ptz/<action> VALUE          PTZ: move (right, left, down, up, stop), goto_preset
  *                               (0-7), add_preset (name), set_home_position,
  *                               remove_preset (0-7)
+   @endverbatim
  * The programs run without a shell (fork and exec): topic and payload are
  * arguments, never parts of a command line.
  */
@@ -18,15 +22,24 @@
 #include <unistd.h>
 #include "validate.h"
 
-#define YI_HACK           "/tmp/sd/yi-hack"
-#define AVD_CONF          YI_HACK "/script/avd_conf.sh"
-#define CONF2MQTT         YI_HACK "/script/conf2mqtt.sh"
-#define PTZ_PRESETS       YI_HACK "/script/ptz_presets.sh"
-#define PTZ_CGI           YI_HACK "/www/cgi-bin/ptz.sh"
+#define YI_HACK           "/tmp/sd/yi-hack"                  /**< yi-hack on the SD */
+#define AVD_CONF          YI_HACK "/script/avd_conf.sh"      /**< writer of system.json (setkey) */
+#define CONF2MQTT         YI_HACK "/script/conf2mqtt.sh"     /**< publishes the settings of a page */
+#define PTZ_PRESETS       YI_HACK "/script/ptz_presets.sh"   /**< PTZ presets */
+#define PTZ_CGI           YI_HACK "/www/cgi-bin/ptz.sh"      /**< PTZ steps (CGI of the web interface) */
 
 extern int debug;
 
-/* sh SCRIPT ARGS... (env: one more environment variable, or NULL); exit code */
+/**
+ * @brief Runs sh SCRIPT ARGS... and waits for it.
+ * @param env one more environment variable ("NAME=value"), or NULL
+ * @param script the script
+ * @param a1 first argument, or NULL (the arguments end at the first NULL)
+ * @param a2 second argument, or NULL
+ * @param a3 third argument, or NULL
+ * @param a4 fourth argument, or NULL
+ * @return exit code of the script, -1 on errors
+ */
 static int run(const char *env, const char *script, const char *a1, const char *a2,
                const char *a3, const char *a4)
 {
@@ -49,7 +62,13 @@ static int run(const char *env, const char *script, const char *a1, const char *
     return WIFEXITED(status) ? WEXITSTATUS(status) : -1;
 }
 
-/* all characters of s in the set (and s not empty, at most max) */
+/**
+ * @brief Checks that a string is made only of the characters of a set.
+ * @param s the string
+ * @param set allowed characters
+ * @param max longest length
+ * @return 1 if s is not empty, at most max long and only of set; 0 otherwise
+ */
 static int chars_in(const char *s, const char *set, size_t max)
 {
     size_t n = strlen(s);
@@ -63,8 +82,8 @@ static int chars_in(const char *s, const char *set, size_t max)
     return 1;
 }
 
-#define LOWER  "abcdefghijklmnopqrstuvwxyz_"
-#define DIGITS "0123456789"
+#define LOWER  "abcdefghijklmnopqrstuvwxyz_"  /**< characters of pages and keys */
+#define DIGITS "0123456789"                    /**< digits */
 
 int mqtt_dump(const char *page)
 {
@@ -75,6 +94,11 @@ int mqtt_dump(const char *page)
     return run(NULL, CONF2MQTT, page, NULL, NULL, NULL) == 0;
 }
 
+/**
+ * @brief Checks a PTZ preset number.
+ * @param v the value
+ * @return 1 for "0" to "7", 0 otherwise
+ */
 static int preset_num(const char *v)
 {
     return v[0] >= '0' && v[0] <= '7' && v[1] == '\0';

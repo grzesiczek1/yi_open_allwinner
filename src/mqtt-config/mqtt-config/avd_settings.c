@@ -1,5 +1,6 @@
-/*
- * avd_settings.c - the settings of system.json for mqttv4
+/**
+ * @file avd_settings.c
+ * @brief The settings of system.json for mqttv4.
  *
  * Reading uses the JSON parser of avd.  Writing goes through
  * script/avd_conf.sh, the only writer of the sections, so the lock
@@ -16,8 +17,14 @@
 #include "json.h"
 #include "avd_settings.h"
 
-#define SYSTEM_JSON_MAX (256 * 1024)
+#define SYSTEM_JSON_MAX (256 * 1024)  /**< maximum size of system.json */
 
+/**
+ * @brief Read a whole file (at most SYSTEM_JSON_MAX - 1 bytes).
+ * @param path file
+ * @return the contents, 0 terminated, to free; NULL on errors (message on
+ *         stderr, except for a failed allocation)
+ */
 static char *read_file(const char *path)
 {
     FILE *f = fopen(path, "r");
@@ -44,6 +51,7 @@ static char *read_file(const char *path)
     return buf;
 }
 
+/** @brief Read the members of a section of system.json. */
 int avd_settings_read(const char *section, void (*handler)(const char *key, const char *value))
 {
     char err[128], num[64];
@@ -85,7 +93,13 @@ int avd_settings_read(const char *section, void (*handler)(const char *key, cons
     return 0;
 }
 
-/* s as a JSON string (with quotes) in out; -1 if it doesn't fit */
+/**
+ * @brief s as a JSON string (with quotes) in out.
+ * @param out  receives the string, 0 terminated
+ * @param size size of out
+ * @param s    string to quote
+ * @return 0, -1 if it doesn't fit
+ */
 static int json_quote(char *out, size_t size, const char *s)
 {
     size_t n = 0;
@@ -111,6 +125,7 @@ static int json_quote(char *out, size_t size, const char *s)
     return 0;
 }
 
+/** @brief Save KEY=value in a configuration. */
 int avd_settings_set(const char *conf, const char *key, const char *value)
 {
     char k[300], v[1100], body[1500];
