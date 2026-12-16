@@ -19,7 +19,7 @@ export AR=${CROSSPREFIX}ar
 SCRIPT_DIR=$(cd `dirname $0` && pwd)
 cd $SCRIPT_DIR
 
-#export HAVE_WOLFSSL=1
+export HAVE_WOLFSSL=1
 #export HAVE_MBEDTLS=1
 export USE_ZLIB=1
 
@@ -70,8 +70,8 @@ cd ../..
 
 cd onvif_simple_server || exit 1
 
-if [ -f Makefile.static ]; then
-    mv Makefile.static Makefile
+if [ -f ../Makefile.oss ]; then
+    cp -f ../Makefile.oss Makefile
 fi
 make clean
 make -j $(nproc) || exit 1
