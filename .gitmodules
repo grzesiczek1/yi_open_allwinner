@@ -4,3 +4,6 @@
 [submodule "src/ftpd/pure-ftpd"]
 	path = src/ftpd/pure-ftpd
 	url = https://github.com/jedisct1/pure-ftpd
+[submodule "src/sftp-server/openssh-portable"]
+	path = src/sftp-server/openssh-portable
+	url = https://github.com/openssh/openssh-portable

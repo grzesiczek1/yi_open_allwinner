@@ -6,7 +6,7 @@ cd $SCRIPT_DIR
 rm -rf ./_install
 
 cd openssh-portable
-#git reset --hard 
+git reset --hard 
 
 autoreconf || exit 1
 
