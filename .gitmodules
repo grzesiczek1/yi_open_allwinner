@@ -1,3 +1,6 @@
 [submodule "src/onvif_simple_server/onvif_simple_server"]
 	path = src/onvif_simple_server/onvif_simple_server
 	url = https://github.com/roleoroleo/onvif_simple_server
+[submodule "src/ftpd/pure-ftpd"]
+	path = src/ftpd/pure-ftpd
+	url = https://github.com/jedisct1/pure-ftpd

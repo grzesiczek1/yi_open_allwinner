@@ -6,10 +6,10 @@ cd $SCRIPT_DIR
 rm -rf ./_install
 
 cd pure-ftpd || exit 1
-#git reset --hard || exit 1
+git reset --hard || exit 1
 
 cd ..
-#patch -p0 < ftpd.patch
+patch -p0 < ftpd.patch
 cd pure-ftpd
 
 ./autogen.sh || exit 1
