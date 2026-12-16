@@ -362,7 +362,7 @@ CONTENT='{"availability_topic":"'$MQTT_PREFIX'/'$TOPIC_BIRTH_WILL'","payload_ava
 mqtt_publish
 # Entities of the camera settings (type:key), and those of before
 NEW_ENTITIES="switch:camera.power select:record.mode switch:detect.motion.enable select:detect.motion.sensitivity
-switch:detect.ai.human switch:detect.ai.vehicle switch:detect.ai.animal switch:detect.ai.face
+switch:detect.ai.human switch:detect.ai.vehicle switch:detect.ai.animal
 switch:detect.tracking.enable switch:detect.sound.abnormal switch:detect.sound.babycry
 number:detect.sound.threshold switch:camera.led select:daynight.mode switch:video.rotate"
 OLD_ENTITIES="switch:SWITCH_ON switch:SAVE_VIDEO_ON_MOTION switch:MOTION_DETECTION select:SENSITIVITY
@@ -395,8 +395,6 @@ if [ "$MQTT_ADV_CAMERA_SETTING_ENABLE" == "true" ]; then
     hass_setup_switch "detect.ai.vehicle" "AI Vehicle Detection" "car" $MQTT_ADV_CAMERA_SETTING_TOPIC "config"
     mqtt_publish
     hass_setup_switch "detect.ai.animal" "AI Animal Detection" "dog-side" $MQTT_ADV_CAMERA_SETTING_TOPIC "config"
-    mqtt_publish
-    hass_setup_switch "detect.ai.face" "Face Detection" "face-recognition" $MQTT_ADV_CAMERA_SETTING_TOPIC "config"
     mqtt_publish
     hass_setup_switch "detect.tracking.enable" "Motion Tracking" "motion" $MQTT_ADV_CAMERA_SETTING_TOPIC "config"
     mqtt_publish
