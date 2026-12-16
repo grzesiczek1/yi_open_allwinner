@@ -59,6 +59,6 @@ mkdir -p json-c/build
 
 cd onvif_simple_server
 
-#git reset --hard
+git reset --hard
 
-#patch -p1 < ../path.patch
+patch -p1 < ../path.patch
