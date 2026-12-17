@@ -87,7 +87,7 @@
         "will_msg": "offline",
         "motion_start_msg": "motion_start",
         "motion_stop_msg": "motion_stop",
-        "ai_human_detection_msg": "human",
+        "ai_person_detection_msg": "person",
         "ai_vehicle_detection_msg": "vehicle",
         "ai_animal_detection_msg": "animal",
         "baby_crying_msg": "crying",

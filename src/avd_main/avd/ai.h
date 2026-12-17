@@ -21,7 +21,7 @@
  * Frames of the sub stream, a network compiled for the V831 NPU (YOLOX model,
  * 3 classes); events sent to the ipc queue (body 0x7006, vehicle 0x7007,
  * animal 0x7008), read by mqttv4 and ipc2file (ONVIF).
- * Enabled by detect.ai.human / animal / vehicle (written by dispatcher
+ * Enabled by detect.ai.person / animal / vehicle (written by dispatcher
  * from the Yi messages), detect.ai.fps frames analysed per second.
  */
 

@@ -201,7 +201,9 @@ void callback_motion_stop(void *arg)
     }
 }
 
-void callback_ai_human_detection(void *arg)
+static void send_event_msg(const char *t, char *text, int retain);
+
+void callback_ai_person_detection(void *arg)
 {
     char topic[128];
     char cmd[128];
@@ -212,7 +214,7 @@ void callback_ai_human_detection(void *arg)
     mqtt_msg_t msg;
     int ti;
 
-    fprintf(stderr, "CALLBACK AI_HUMAN_DETECTION\n");
+    fprintf(stderr, "CALLBACK AI_PERSON_DETECTION\n");
 
     ti = get_thread_index(TH_AVAILABLE);
     fprintf(stderr, "Thread %d available\n", ti);
@@ -573,14 +575,14 @@ void callback_command(void *arg)
     if ((strcasecmp("motion_detection", key) == 0) && (strcasecmp("yes", value) == 0)) {
         // Disable all AI detections
         dont_loop = 1;
-        i = (int) IPC_CMD_AI_HUMAN_DETECTION_OFF;
+        i = (int) IPC_CMD_AI_PERSON_DETECTION_OFF;
         callback_command(&i);
         i = (int) IPC_CMD_AI_VEHICLE_DETECTION_OFF;
         callback_command(&i);
         i = (int) IPC_CMD_AI_ANIMAL_DETECTION_OFF;
         callback_command(&i);
         dont_loop = 0;
-    } else if (((strcasecmp("ai_human_detection", key) == 0) ||
+    } else if (((strcasecmp("ai_person_detection", key) == 0) ||
             (strcasecmp("ai_vehicle_detection", key) == 0) ||
             (strcasecmp("ai_animal_detection", key) == 0)) &&
             (strcasecmp("yes", value) == 0)) {
@@ -676,7 +678,7 @@ int main(int argc, char **argv)
     if (conf.enable == 1) {
         ipc_set_callback(IPC_MSG_MOTION_START, &callback_motion_start);
         ipc_set_callback(IPC_MSG_MOTION_STOP, &callback_motion_stop);
-        ipc_set_callback(IPC_MSG_AI_HUMAN_DETECTION, &callback_ai_human_detection);
+        ipc_set_callback(IPC_MSG_AI_PERSON_DETECTION, &callback_ai_person_detection);
         ipc_set_callback(IPC_MSG_AI_VEHICLE_DETECTION, &callback_ai_vehicle_detection);
         ipc_set_callback(IPC_MSG_AI_ANIMAL_DETECTION, &callback_ai_animal_detection);
         ipc_set_callback(IPC_MSG_BABY_CRYING, &callback_baby_crying);
@@ -869,10 +871,10 @@ static void handle_config(const char *key, const char *value)
         mqttv4_conf.motion_stop_msg=malloc((char)strlen(value)+1);
         strcpy(mqttv4_conf.motion_stop_msg, value);
     }
-    else if(strcmp(key, "ai_human_detection_msg")==0)
+    else if(strcmp(key, "ai_person_detection_msg")==0)
     {
-        mqttv4_conf.ai_human_detection_msg=malloc((char)strlen(value)+1);
-        strcpy(mqttv4_conf.ai_human_detection_msg, value);
+        mqttv4_conf.ai_person_detection_msg=malloc((char)strlen(value)+1);
+        strcpy(mqttv4_conf.ai_person_detection_msg, value);
     }
     else if(strcmp(key, "ai_vehicle_detection_msg")==0)
     {
@@ -916,7 +918,7 @@ static void init_mqttv4_config()
     mqttv4_conf.will_msg=NULL;
     mqttv4_conf.motion_start_msg=NULL;
     mqttv4_conf.motion_stop_msg=NULL;
-    mqttv4_conf.ai_human_detection_msg=NULL;
+    mqttv4_conf.ai_person_detection_msg=NULL;
     mqttv4_conf.ai_vehicle_detection_msg=NULL;
     mqttv4_conf.ai_animal_detection_msg=NULL;
     mqttv4_conf.baby_crying_msg=NULL;
@@ -1004,10 +1006,10 @@ static void init_mqttv4_config()
         mqttv4_conf.motion_stop_msg=malloc((char)strlen("motion_stop")+1);
         strcpy(mqttv4_conf.motion_stop_msg, "motion_stop");
     }
-    if(mqttv4_conf.ai_human_detection_msg == NULL)
+    if(mqttv4_conf.ai_person_detection_msg == NULL)
     {
-        mqttv4_conf.ai_human_detection_msg=malloc((char)strlen("human")+1);
-        strcpy(mqttv4_conf.ai_human_detection_msg, "human");
+        mqttv4_conf.ai_person_detection_msg=malloc((char)strlen("person")+1);
+        strcpy(mqttv4_conf.ai_person_detection_msg, "person");
     }
     if(mqttv4_conf.ai_vehicle_detection_msg == NULL)
     {

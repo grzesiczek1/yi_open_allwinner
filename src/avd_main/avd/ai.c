@@ -62,7 +62,7 @@
 #define MAX_IN_W    640                 /**< widest network input handled */
 #define AI_DEBUG_INPUT "/tmp/ai_input.rgb"  /**< debug.log: one input of the network, for checks on the PC */
 
-/** @brief Events to dispatcher: body, animal, vehicle (by class). */
+/** @brief Events to dispatcher: person, animal, vehicle (by class). */
 static const unsigned char msg_event[NCLS][16] = {
     { 4, 0, 0, 0, 2, 0, 0, 0, 0x06, 0x70, 0x06, 0x70, 0, 0, 0, 0 },
     { 4, 0, 0, 0, 2, 0, 0, 0, 0x08, 0x70, 0x08, 0x70, 0, 0, 0, 0 },

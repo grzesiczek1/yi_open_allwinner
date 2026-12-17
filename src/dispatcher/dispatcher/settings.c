@@ -76,7 +76,7 @@ static const struct cfg_item items[] = {
     { "camera.white_led", CFG_INT, &s_wled, 0, 255, NULL, "white LED mode (op 0x9c): 1 = on" },
     { "record.mode", CFG_ENUM, &s_record, 0, 0, record_names, "record: motion (on events), always or off (ipc_cmd -v)", 1 },
     { "detect.zone", CFG_STRING, &s_zone, 0, 0, NULL, "x1,y1,x2,y2 in 1280x720 (ipc_cmd -z), empty = off" },
-    { "detect.ai.human", CFG_BOOL, &s_human, 0, 0, NULL, "AI human detection (ipc_cmd -a)" },
+    { "detect.ai.person", CFG_BOOL, &s_human, 0, 0, NULL, "AI person detection (ipc_cmd -a)" },
     { "detect.ai.face", CFG_BOOL, &s_face, 0, 0, NULL, "face detection (ipc_cmd -c)" },
     { "detect.ai.vehicle", CFG_BOOL, &s_vehicle, 0, 0, NULL, "AI vehicle detection (ipc_cmd -E)" },
     { "detect.ai.animal", CFG_BOOL, &s_animal, 0, 0, NULL, "AI animal detection (ipc_cmd -N)" },
