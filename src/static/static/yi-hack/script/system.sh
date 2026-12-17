@@ -101,8 +101,8 @@ if [ -f $YI_HACK_UPGRADE_PATH/yi-hack/fw_upgrade_in_progress ]; then
     exit
 fi
 
-# All the settings are in etc/system.json: a system.json of before is converted
-# and the defaults missing there (first start, new yi-hack options) are added;
+# All the settings are in etc/system.json: the defaults missing there (first
+# start, new yi-hack options) are added;
 # then the settings are read again (conf_load, avd_get.sh)
 $YI_HACK_PREFIX/script/avd_conf.sh sync
 conf_load system network_services onvif ftp_client rtsp timelapse
