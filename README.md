@@ -86,6 +86,11 @@ See [CONTRIBUTING](CONTRIBUTING.md)
   - Motion detection with sensitivity, start and stop events.
   - Abnormal sound and baby crying detection with a dB threshold, start and stop events.
   - Motion tracking on the PTZ models.
+- AI detection
+  - Person, animal and vehicle detection on the NPU of the V831: a YOLOX network trained on COCO (320x192 input), 5 analyses per second on the low res stream, about 10% of the CPU.
+  - Each class can be enabled separately, with start and stop events: the start after 2 analyses in a row with the object, the stop after some seconds without it (10 s by default).
+  - Parked vehicles are ignored: a vehicle that stays in the same place for 30 seconds no longer counts, so only the vehicles that arrive or move start an event.
+  - The AI events start recordings like motion, and the JPEG of the event shows a box around what was detected (person red, animal green, vehicle cyan, motion yellow).
 - Recording on the SD card
   - MP4 with a JPEG for each file, on events (with seconds before and after the event) or continuous.
   - The oldest recordings are deleted when the free space goes below a limit.
@@ -102,7 +107,7 @@ See [CONTRIBUTING](CONTRIBUTING.md)
     - http://IP-CAM/cgi-bin/snapshot.sh?res=low&watermark=yes        (select resolution: low or high, and watermark: yes or no)
     - http://IP-CAM/cgi-bin/snapshot.sh                              (default high without watermark)
 - MQTT
-  - Events: motion, abnormal sound and baby crying, each with its start and stop message, and the image of the event.
+  - Events: motion, abnormal sound, baby crying, person, animal and vehicle, each with its start and stop message, and the image of the event.
   - Configuration through MQTT and Home Assistant discovery.
   - TLS support.
 - PTZ (if the cam supports it): web page, presets and cruise.
@@ -115,7 +120,7 @@ See [CONTRIBUTING](CONTRIBUTING.md)
 - Swap File on SD.
 - Load/save/reset configuration.
 
-AI detection (human, vehicle, animal, face) is not available yet.
+Face detection is not available.
 
 
 ## Architecture
@@ -125,7 +130,7 @@ The boot script on the SD card (`lower_half_init.sh`) no longer starts the Yi ap
 | Program | Task |
 | --- | --- |
 | `dispatcher` | message router, PTZ, LEDs, schedules |
-| `avd` | audio video daemon: video, microphone, ISP, day/night, OSD, motion and sound detection, snapshots |
+| `avd` | audio video daemon: video, microphone, ISP, day/night, OSD, motion, sound and AI detection, snapshots |
 | `talkd` | speaker (socket `/tmp/talkd.sock`) |
 | `record` | recordings on the SD card |
 
