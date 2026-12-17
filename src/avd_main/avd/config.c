@@ -115,15 +115,16 @@ static int has_values(const char *sec, const struct cfg_item *items, int n)
  *
  * The members of a section are checked if the program has values in it; in
  * the other sections only the members of the program are followed (the rest
- * is another program's). A known section that is not an object is an error
- * too. Recursive on the subsections.
+ * is another program's). An unknown member is only a warning (ignored: an old
+ * or misspelled key must not stop the program); a known section that is not
+ * an object is an error. Recursive on the subsections.
  *
  * @param path   configuration file (for the messages)
  * @param obj    object of the tree to check
  * @param items  table of the items
  * @param n      number of items
  * @param prefix dotted path of obj ("" for the root)
- * @return number of errors
+ * @return number of errors (the unknown members are not errors)
  */
 static int check_unknown(const char *path, const struct json *obj, const struct cfg_item *items, int n,
                          const char *prefix)
@@ -142,8 +143,7 @@ static int check_unknown(const char *path, const struct json *obj, const struct 
             else if (!strncmp(items[i].path, full, l) && items[i].path[l] == '.') known = 2;  /* a section */
         }
         if (!known) {
-            fprintf(stderr, "config: %s: line %d: unknown option \"%s\"\n", path, c->line, full);
-            errors++;
+            fprintf(stderr, "config: %s: line %d: unknown option \"%s\" ignored\n", path, c->line, full);
         } else if (known == 2) {
             if (c->type != JSON_OBJECT) {
                 fprintf(stderr, "config: %s: line %d: \"%s\" must be an object\n", path, c->line, full);

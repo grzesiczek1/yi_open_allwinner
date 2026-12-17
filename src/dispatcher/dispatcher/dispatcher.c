@@ -190,6 +190,7 @@ static void handle(const uint8_t *m, int len)
 
     case 0x7c: case 0x7d: case 0xe6: case 0xed: case 0xf7:      /* motion/human/face events */
     case 0x7006: case 0x7007: case 0x7008:                      /* body, vehicle, animal (avd, NPU) */
+    case 0x7106: case 0x7107: case 0x7108:                      /* their end (avd, ours) */
     case 0x6002: case 0x6003: case 0x6004: case 0x6005:         /* baby crying, abnormal sound: start, stop (avd) */
     case 0x87:                                                  /* video backup state */
     case 0x9a: case 0x9b: case 0x1036:                          /* time-lapse */

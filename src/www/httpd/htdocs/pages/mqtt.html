@@ -220,36 +220,6 @@
                                 </td>
                             </tr>
                             <tr class="row">
-                                <td>Human message</td>
-                                <td>
-                                    <input class="u-full-width" type="text" data-key="mqtt.ai_human_detection_msg"/>
-                                    <span class="switch-description">
-                                        Message of the AI human detection.<br/>
-                                        <span class="strong">Applied after a reboot.</span>
-                                    </span>
-                                </td>
-                            </tr>
-                            <tr class="row">
-                                <td>Vehicle message</td>
-                                <td>
-                                    <input class="u-full-width" type="text" data-key="mqtt.ai_vehicle_detection_msg"/>
-                                    <span class="switch-description">
-                                        Message of the AI vehicle detection.<br/>
-                                        <span class="strong">Applied after a reboot.</span>
-                                    </span>
-                                </td>
-                            </tr>
-                            <tr class="row">
-                                <td>Animal message</td>
-                                <td>
-                                    <input class="u-full-width" type="text" data-key="mqtt.ai_animal_detection_msg"/>
-                                    <span class="switch-description">
-                                        Message of the AI animal detection.<br/>
-                                        <span class="strong">Applied after a reboot.</span>
-                                    </span>
-                                </td>
-                            </tr>
-                            <tr class="row">
                                 <td>Retain motion</td>
                                 <td>
                                     <label class="switch small">
@@ -317,6 +287,110 @@
                                     </label>
                                     <span class="switch-description">
                                         Retained messages.<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>Person topic</td>
+                                <td>
+                                    <input class="u-full-width" type="text" data-key="mqtt.topic_ai_person"/>
+                                    <span class="switch-description">
+                                        Topic (after the prefix).<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>Person start message</td>
+                                <td>
+                                    <input class="u-full-width" type="text" data-key="mqtt.ai_person_detection_msg"/>
+                                    <span class="switch-description">
+                                        Message when the AI sees a person.<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>Person stop message</td>
+                                <td>
+                                    <input class="u-full-width" type="text" data-key="mqtt.ai_person_detection_stop_msg"/>
+                                    <span class="switch-description">
+                                        Message when the person is gone.<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>Animal topic</td>
+                                <td>
+                                    <input class="u-full-width" type="text" data-key="mqtt.topic_ai_animal"/>
+                                    <span class="switch-description">
+                                        Topic (after the prefix).<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>Animal start message</td>
+                                <td>
+                                    <input class="u-full-width" type="text" data-key="mqtt.ai_animal_detection_msg"/>
+                                    <span class="switch-description">
+                                        Message when the AI sees an animal.<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>Animal stop message</td>
+                                <td>
+                                    <input class="u-full-width" type="text" data-key="mqtt.ai_animal_detection_stop_msg"/>
+                                    <span class="switch-description">
+                                        Message when the animal is gone.<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>Vehicle topic</td>
+                                <td>
+                                    <input class="u-full-width" type="text" data-key="mqtt.topic_ai_vehicle"/>
+                                    <span class="switch-description">
+                                        Topic (after the prefix).<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>Vehicle start message</td>
+                                <td>
+                                    <input class="u-full-width" type="text" data-key="mqtt.ai_vehicle_detection_msg"/>
+                                    <span class="switch-description">
+                                        Message when the AI sees a vehicle.<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>Vehicle stop message</td>
+                                <td>
+                                    <input class="u-full-width" type="text" data-key="mqtt.ai_vehicle_detection_stop_msg"/>
+                                    <span class="switch-description">
+                                        Message when the vehicle is gone.<br/>
+                                        <span class="strong">Applied after a reboot.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="row">
+                                <td>Retain AI</td>
+                                <td>
+                                    <label class="switch small">
+                                        <input type="checkbox" data-key="mqtt.retain_ai_detection"/>
+                                        <span class="slider round"></span>
+                                        <span class="switch-text"></span>
+                                    </label>
+                                    <span class="switch-description">
+                                        Retained messages of the person, animal and vehicle topics.<br/>
                                         <span class="strong">Applied after a reboot.</span>
                                     </span>
                                 </td>

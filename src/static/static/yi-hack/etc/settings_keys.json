@@ -131,6 +131,12 @@
         {"k": "mqtt.ai_person_detection_msg", "t": "str"},
         {"k": "mqtt.ai_vehicle_detection_msg", "t": "str"},
         {"k": "mqtt.ai_animal_detection_msg", "t": "str"},
+        {"k": "mqtt.topic_ai_person", "t": "str"},
+        {"k": "mqtt.topic_ai_animal", "t": "str"},
+        {"k": "mqtt.topic_ai_vehicle", "t": "str"},
+        {"k": "mqtt.ai_person_detection_stop_msg", "t": "str"},
+        {"k": "mqtt.ai_vehicle_detection_stop_msg", "t": "str"},
+        {"k": "mqtt.ai_animal_detection_stop_msg", "t": "str"},
         {"k": "mqtt.topic_motion_image", "t": "str"},
         {"k": "mqtt.motion_image_delay", "t": "num", "min": 0, "max": 5},
         {"k": "mqtt.topic_motion_files", "t": "str"},
@@ -146,7 +152,8 @@
         {"k": "mqtt.retain_motion", "t": "bool"},
         {"k": "mqtt.retain_motion_image", "t": "bool"},
         {"k": "mqtt.retain_motion_files", "t": "bool"},
-        {"k": "mqtt.retain_sound_detection", "t": "bool"}
+        {"k": "mqtt.retain_sound_detection", "t": "bool"},
+        {"k": "mqtt.retain_ai_detection", "t": "bool"}
     ],
     "mqtt_advertise": [
         {"k": "mqtt.advertise.info_global_enable", "t": "bool"},

@@ -498,6 +498,20 @@ static void venc_stop(struct vstream *s)
 }
 
 /**
+ * @brief Key frame now on a stream (AVD_IDR of /ipc_rmm, from record: the files
+ *        of the recordings start at second 00 of the minute).
+ * @param stream 0 main, 1 sub
+ */
+static void request_idr(int stream)
+{
+    if (stream < 0 || stream > 1 || !vs[stream].started) return;
+    if (AW_MPI_VENC_RequestIDR(vs[stream].venc, TRUE) != SUCCESS)
+        fprintf(stderr, "avd: key frame request of the %s stream failed\n", vs[stream].name);
+    else if (debug)
+        fprintf(stderr, "avd: key frame requested on the %s stream\n", vs[stream].name);
+}
+
+/**
  * @brief Debug: save one NV21 frame of the sub VIPP and print the Y statistics.
  *
  * Virtual channel 2 (1 is used by motion.c): before the start of ai.c, which uses it.
@@ -1029,6 +1043,7 @@ int main(int argc, char **argv)
     snap.chn[1] = 3;            /* sub VIPP: 0 = encoder, 1 = motion, 2 = dump_yuv, and the AI without its VIPP */
     snap.venc = 2;
     snap.debug = debug;
+    snap.idr = request_idr;
     if (snapshot_start(&snap) < 0) fprintf(stderr, "avd: snapshot start failed\n");
 
     printf("avd: running\n");

@@ -53,6 +53,10 @@
  * change of most of the cells (light switched on/off), and the analyses are
  * ignored for SETTLE_MS (8 s: the AE settles and the noise model learns).
  *
+ * Box: the rectangle around the changed cells (or macroblocks) with a changed
+ * neighbour goes to snapshot.c at every analysis with motion, for the JPEG of
+ * the events.
+ *
  * Tracking (track.c, PTZ cameras): when motion is confirmed the centroid of the
  * changed cells (or macroblocks) is passed to track_motion(), which may turn the
  * camera; while it turns the analyses are ignored, then the reference is reset
@@ -75,6 +79,7 @@
 
 #include "daynight.h"
 #include "motion.h"
+#include "snapshot.h"
 
 /** @brief Analyses per second. */
 #define ANALYSIS_FPS    5
@@ -201,6 +206,24 @@ static void reference_reset(long long t)
 }
 
 /**
+ * @brief Rectangle of grid cells (included) -> box in thousandths of the frame.
+ * @param b  receives the box
+ * @param x0 first column
+ * @param y0 first row
+ * @param x1 last column
+ * @param y1 last row
+ * @param gw columns of the grid
+ * @param gh rows of the grid
+ */
+static void grid_box(struct snap_box *b, int x0, int y0, int x1, int y1, int gw, int gh)
+{
+    b->x0 = x0 * 1000 / gw;
+    b->y0 = y0 * 1000 / gh;
+    b->x1 = (x1 + 1) * 1000 / gw;
+    b->y1 = (y1 + 1) * 1000 / gh;
+}
+
+/**
  * @brief One analysis: motion start/stop events and tracking.
  *
  * Motion when enough cells changed in 2 analyses in a row; stop after hold
@@ -212,12 +235,14 @@ static void reference_reset(long long t)
  * @param cx      x of the centroid of the changed cells, thousandths of the frame
  * @param cy      y of the centroid of the changed cells, thousandths of the frame
  * @param mean    mean luma (-1: unknown)
+ * @param box     rectangle of the changed cells (NULL: none), to snapshot.c when there is motion
  * @param t       current time (ms, monotonic)
  * @param extra   text added to the debug message
  * @return 1 if the reference must be reset (light change, camera moved by the
  *         tracking, AE still adapting after a move), else 0
  */
-static int analysis(int changed, int total, int cx, int cy, int mean, long long t, const char *extra)
+static int analysis(int changed, int total, int cx, int cy, int mean, const struct snap_box *box, long long t,
+                    const char *extra)
 {
     int min_cells = (total * min_cells_pct10[cfg.sensitivity] + 999) / 1000;
 
@@ -251,6 +276,7 @@ static int analysis(int changed, int total, int cx, int cy, int mean, long long 
     }
     if (t < st.settle_until) return 0;
     if (changed * 100 >= total * LIGHT_CHANGE) return 1;   /* light switched on/off: not motion */
+    if (box && changed >= min_cells) snapshot_boxes(BOX_MOTION, box, 1);
 
     st.hits = (changed >= min_cells) ? st.hits + 1 : 0;
     if (st.hits >= 2) {
@@ -286,6 +312,8 @@ void motion_encoder_frame(int key)
 {
     int step = cfg.fps / ANALYSIS_FPS, i, n, changed = 0, d, sum = 0, max = 0, isolated = 0;
     int mbw = (cfg.width + 15) / 16, mbh, x, y, thr, sx = 0, sy = 0, cx = 500, cy = 500;
+    int bx0 = mbw, by0 = 1 << 20, bx1 = -1, by1 = -1;
+    struct snap_box box;
     long long t;
     char extra[64];
 
@@ -346,6 +374,10 @@ void motion_encoder_frame(int key)
             changed++;
             sx += x;
             sy += y;
+            if (x < bx0) bx0 = x;
+            if (x > bx1) bx1 = x;
+            if (y < by0) by0 = y;
+            if (y > by1) by1 = y;
         } else
             isolated++;
     }
@@ -353,9 +385,10 @@ void motion_encoder_frame(int key)
     if (changed) {                              /* centroid, thousandths of the frame */
         cx = (2 * sx + changed) * 1000 / (2 * changed * mbw);
         cy = (2 * sy + changed) * 1000 / (2 * changed * mbh);
+        grid_box(&box, bx0, by0, bx1, by1, mbw, mbh);
     }
     snprintf(extra, sizeof(extra), ", isolated %d, MAD mean %d max %d", isolated, sum / n, max);
-    if (analysis(changed, n, cx, cy, -1, t, extra)) enc_have_noise = 0;
+    if (analysis(changed, n, cx, cy, -1, changed ? &box : NULL, t, extra)) enc_have_noise = 0;
 }
 
 /**
@@ -423,8 +456,11 @@ static void cells_luma(const unsigned char *y, int w, int h, int stride, int *ce
 static void *software_thread(void *arg)
 {
     static int bg[CELLS], cur[CELLS];
+    static unsigned char chg[CELLS];
     VIDEO_FRAME_INFO_S f;
-    int frames = 0, step, i, changed, mean_cur, mean_bg, off, d, have_bg = 0, sx, sy, cx, cy;
+    int frames = 0, step, i, changed, mean_cur, mean_bg, off, d, have_bg = 0, sx, sy, cx, cy, x, y;
+    int bx0, by0, bx1, by1;
+    struct snap_box box;
     long long t;
     char extra[32];
 
@@ -460,19 +496,37 @@ static void *software_thread(void *arg)
         for (i = 0; i < CELLS; i++) {
             d = cur[i] - bg[i] / FIX - off;
             if (d < 0) d = -d;
-            if (d > cell_threshold[cfg.sensitivity]) {
+            chg[i] = d > cell_threshold[cfg.sensitivity];
+            if (chg[i]) {
                 changed++;
                 sx += i % GRID_W;
                 sy += i / GRID_W;
             }
             bg[i] += (cur[i] * FIX - bg[i]) >> BG_SHIFT;
         }
+        /* box: the changed cells with a changed neighbour (an isolated one is noise) */
+        bx0 = GRID_W;
+        by0 = GRID_H;
+        bx1 = by1 = -1;
+        for (i = 0; i < CELLS; i++) {
+            if (!chg[i]) continue;
+            x = i % GRID_W;
+            y = i / GRID_W;
+            if (!((x > 0 && chg[i - 1]) || (x < GRID_W - 1 && chg[i + 1]) ||
+                  (y > 0 && chg[i - GRID_W]) || (y < GRID_H - 1 && chg[i + GRID_W])))
+                continue;
+            if (x < bx0) bx0 = x;
+            if (x > bx1) bx1 = x;
+            if (y < by0) by0 = y;
+            if (y > by1) by1 = y;
+        }
+        if (bx1 >= 0) grid_box(&box, bx0, by0, bx1, by1, GRID_W, GRID_H);
         if (changed) {                          /* centroid, thousandths of the frame */
             cx = (2 * sx + changed) * 1000 / (2 * changed * GRID_W);
             cy = (2 * sy + changed) * 1000 / (2 * changed * GRID_H);
         }
         snprintf(extra, sizeof(extra), ", offset %d", off);
-        if (analysis(changed, CELLS, cx, cy, mean_cur / CELLS, t, extra)) have_bg = 0;
+        if (analysis(changed, CELLS, cx, cy, mean_cur / CELLS, bx1 >= 0 ? &box : NULL, t, extra)) have_bg = 0;
     }
     return NULL;
 }

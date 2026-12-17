@@ -19,7 +19,8 @@
  * @brief Configuration file (JSON).
  *
  * Every program owns the sections in which it has values: in those sections
- * unknown keys are errors, the other sections (of the other programs) are not
+ * unknown keys are reported as warnings and ignored (an old or misspelled key
+ * must not stop the video), the other sections (of the other programs) are not
  * checked. A section can be shared: "detect" has the values of dispatcher
  * ("detect.zone"), so dispatcher checks its members, and the subsections of avd
  * ("detect.motion"), which avd checks. An item marked "foreign" lives in a
@@ -48,8 +49,8 @@ struct cfg_item {
  * @brief Load a configuration file.
  *
  * Sets the variables of the items found in the file (the others keep their
- * value). All the errors are reported: syntax, unknown keys in owned sections,
- * wrong types or values.
+ * value). All the errors are reported: syntax, wrong types or values; unknown
+ * keys in owned sections are only warnings.
  *
  * @param path  configuration file
  * @param items table of the items

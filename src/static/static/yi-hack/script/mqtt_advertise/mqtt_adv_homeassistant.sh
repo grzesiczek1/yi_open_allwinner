@@ -65,9 +65,16 @@ BABY_CRYING_STOP_MSG=$(get_config baby_crying_stop_msg)
 
 TOPIC_MOTION_IMAGE=$(get_config topic_motion_image)
 
+# AI: own topics with start and stop
+TOPIC_AI_PERSON=$(get_config topic_ai_person)
+TOPIC_AI_ANIMAL=$(get_config topic_ai_animal)
+TOPIC_AI_VEHICLE=$(get_config topic_ai_vehicle)
 AI_PERSON_DETECTION_MSG=$(get_config ai_person_detection_msg)
 AI_VEHICLE_DETECTION_MSG=$(get_config ai_vehicle_detection_msg)
 AI_ANIMAL_DETECTION_MSG=$(get_config ai_animal_detection_msg)
+AI_PERSON_DETECTION_STOP_MSG=$(get_config ai_person_detection_stop_msg)
+AI_VEHICLE_DETECTION_STOP_MSG=$(get_config ai_vehicle_detection_stop_msg)
+AI_ANIMAL_DETECTION_STOP_MSG=$(get_config ai_animal_detection_stop_msg)
 
 HOST=$MQTT_IP
 if [ ! -z $MQTT_PORT ]; then
@@ -309,29 +316,29 @@ MQTT_RETAIN_AI_PERSON_DETECTION=$(get_config retain_ai_detection)
 # else
     RETAIN=""
 # fi
-CONTENT='{"availability_topic":"'$MQTT_PREFIX'/'$TOPIC_BIRTH_WILL'","payload_available":"'$BIRTH_MSG'","payload_not_available":"'$WILL_MSG'","device":'$DEVICE_DETAILS', "qos": "'$MQTT_QOS'", '$RETAIN' "device_class":"motion","state_topic":"'$MQTT_PREFIX'/'$TOPIC_MOTION'","name":"'$UNIQUE_NAME'","unique_id":"'$UNIQUE_ID'","payload_on":"'$AI_HUMAN_DETECTION_MSG'","payload_off":"'$MOTION_STOP_MSG'", "off_delay":30, "platform": "mqtt"}'
+CONTENT='{"availability_topic":"'$MQTT_PREFIX'/'$TOPIC_BIRTH_WILL'","payload_available":"'$BIRTH_MSG'","payload_not_available":"'$WILL_MSG'","device":'$DEVICE_DETAILS', "qos": "'$MQTT_QOS'", '$RETAIN' "device_class":"motion","state_topic":"'$MQTT_PREFIX'/'$TOPIC_AI_PERSON'","name":"'$UNIQUE_NAME'","unique_id":"'$UNIQUE_ID'","payload_on":"'$AI_PERSON_DETECTION_MSG'","payload_off":"'$AI_PERSON_DETECTION_STOP_MSG'", "platform": "mqtt"}'
 mqtt_publish
 # Vehicle Detection
 hass_topic "binary_sensor" "ai_vehicle_detection" "Vehicle Detection"
-MQTT_RETAIN_AI_VEHICLE_DETECTION=$(get_config retain_motion)
+MQTT_RETAIN_AI_VEHICLE_DETECTION=$(get_config retain_ai_detection)
 #Don't know why... ..Home Assistant don't allow retain for Sensor and Binary Sensor
 # if [ "$MQTT_RETAIN_AI_VEHICLE_DETECTION" == "true" ]; then
 #    RETAIN='"retain":true, '
 # else
     RETAIN=""
 # fi
-CONTENT='{"availability_topic":"'$MQTT_PREFIX'/'$TOPIC_BIRTH_WILL'","payload_available":"'$BIRTH_MSG'","payload_not_available":"'$WILL_MSG'","device":'$DEVICE_DETAILS', "qos": "'$MQTT_QOS'", '$RETAIN' "device_class":"motion","state_topic":"'$MQTT_PREFIX'/'$TOPIC_MOTION'","name":"'$UNIQUE_NAME'","unique_id":"'$UNIQUE_ID'","payload_on":"'$AI_VEHICLE_DETECTION_MSG'","payload_off":"'$MOTION_STOP_MSG'", "off_delay":30, "platform": "mqtt"}'
+CONTENT='{"availability_topic":"'$MQTT_PREFIX'/'$TOPIC_BIRTH_WILL'","payload_available":"'$BIRTH_MSG'","payload_not_available":"'$WILL_MSG'","device":'$DEVICE_DETAILS', "qos": "'$MQTT_QOS'", '$RETAIN' "device_class":"motion","state_topic":"'$MQTT_PREFIX'/'$TOPIC_AI_VEHICLE'","name":"'$UNIQUE_NAME'","unique_id":"'$UNIQUE_ID'","payload_on":"'$AI_VEHICLE_DETECTION_MSG'","payload_off":"'$AI_VEHICLE_DETECTION_STOP_MSG'", "platform": "mqtt"}'
 mqtt_publish
 # Animal Detection
 hass_topic "binary_sensor" "ai_animal_detection" "Animal Detection"
-MQTT_RETAIN_AI_ANIMAL_DETECTION=$(get_config retain_motion)
+MQTT_RETAIN_AI_ANIMAL_DETECTION=$(get_config retain_ai_detection)
 #Don't know why... ..Home Assistant don't allow retain for Sensor and Binary Sensor
 # if [ "$MQTT_RETAIN_AI_ANIMAL_DETECTION" == "true" ]; then
 #    RETAIN='"retain":true, '
 # else
     RETAIN=""
 # fi
-CONTENT='{"availability_topic":"'$MQTT_PREFIX'/'$TOPIC_BIRTH_WILL'","payload_available":"'$BIRTH_MSG'","payload_not_available":"'$WILL_MSG'","device":'$DEVICE_DETAILS', "qos": "'$MQTT_QOS'", '$RETAIN' "device_class":"motion","state_topic":"'$MQTT_PREFIX'/'$TOPIC_MOTION'","name":"'$UNIQUE_NAME'","unique_id":"'$UNIQUE_ID'","payload_on":"'$AI_ANIMAL_DETECTION_MSG'","payload_off":"'$MOTION_STOP_MSG'", "off_delay":30, "platform": "mqtt"}'
+CONTENT='{"availability_topic":"'$MQTT_PREFIX'/'$TOPIC_BIRTH_WILL'","payload_available":"'$BIRTH_MSG'","payload_not_available":"'$WILL_MSG'","device":'$DEVICE_DETAILS', "qos": "'$MQTT_QOS'", '$RETAIN' "device_class":"motion","state_topic":"'$MQTT_PREFIX'/'$TOPIC_AI_ANIMAL'","name":"'$UNIQUE_NAME'","unique_id":"'$UNIQUE_ID'","payload_on":"'$AI_ANIMAL_DETECTION_MSG'","payload_off":"'$AI_ANIMAL_DETECTION_STOP_MSG'", "platform": "mqtt"}'
 mqtt_publish
 # Sound Detection
 hass_topic "binary_sensor" "sound_detection" "Sound Detection"
@@ -344,7 +351,7 @@ MQTT_RETAIN_SOUND_DETECTION=$(get_config retain_sound_detection)
 # fi
 CONTENT='{"availability_topic":"'$MQTT_PREFIX'/'$TOPIC_BIRTH_WILL'","payload_available":"'$BIRTH_MSG'","payload_not_available":"'$WILL_MSG'","device":'$DEVICE_DETAILS', "qos": "'$MQTT_QOS'", '$RETAIN' "device_class":"sound","state_topic":"'$MQTT_PREFIX'/'$TOPIC_SOUND_DETECTION'","name":"'$UNIQUE_NAME'","unique_id":"'$UNIQUE_ID'","payload_on":"'$SOUND_DETECTION_MSG'","payload_off":"'$SOUND_DETECTION_STOP_MSG'", "platform": "mqtt"}'
 mqtt_publish
-# Baby Crying Detection (own topic from 13/12, with start and stop like the sound)
+# Baby Crying Detection (own topic, with start and stop like the sound)
 hass_topic "binary_sensor" "baby_crying" "Baby Crying"
 RETAIN=""
 CONTENT='{"availability_topic":"'$MQTT_PREFIX'/'$TOPIC_BIRTH_WILL'","payload_available":"'$BIRTH_MSG'","payload_not_available":"'$WILL_MSG'","device":'$DEVICE_DETAILS', "qos": "'$MQTT_QOS'", '$RETAIN' "device_class":"sound","icon":"mdi:baby-face-outline","state_topic":"'$MQTT_PREFIX'/'$TOPIC_BABY_CRYING'","name":"'$UNIQUE_NAME'","unique_id":"'$UNIQUE_ID'","payload_on":"'$BABY_CRYING_MSG'","payload_off":"'$BABY_CRYING_STOP_MSG'", "platform": "mqtt"}'
@@ -360,15 +367,11 @@ MQTT_RETAIN_MOTION_IMAGE=$(get_config retain_motion_image)
 # fi
 CONTENT='{"availability_topic":"'$MQTT_PREFIX'/'$TOPIC_BIRTH_WILL'","payload_available":"'$BIRTH_MSG'","payload_not_available":"'$WILL_MSG'","device":'$DEVICE_DETAILS', "qos": "'$MQTT_QOS'", '$RETAIN' "topic":"'$MQTT_PREFIX'/'$TOPIC_MOTION_IMAGE'","name":"'$UNIQUE_NAME'","unique_id":"'$UNIQUE_ID'", "platform": "mqtt"}'
 mqtt_publish
-# Entities of the camera settings (type:key), and those of before
+# Entities of the camera settings (type:key)
 NEW_ENTITIES="switch:camera.power select:record.mode switch:detect.motion.enable select:detect.motion.sensitivity
-switch:detect.ai.human switch:detect.ai.vehicle switch:detect.ai.animal
+switch:detect.ai.person switch:detect.ai.vehicle switch:detect.ai.animal
 switch:detect.tracking.enable switch:detect.sound.abnormal switch:detect.sound.babycry
 number:detect.sound.threshold switch:camera.led select:daynight.mode switch:video.rotate"
-OLD_ENTITIES="switch:SWITCH_ON switch:SAVE_VIDEO_ON_MOTION switch:MOTION_DETECTION select:SENSITIVITY
-switch:AI_HUMAN_DETECTION switch:AI_VEHICLE_DETECTION switch:AI_ANIMAL_DETECTION switch:FACE_DETECTION
-switch:MOTION_TRACKING switch:SOUND_DETECTION number:SOUND_SENSITIVITY switch:LED switch:IR switch:ROTATE
-switch:FORCE_NIGHT switch:FORCE_NIGHT_PERSIST"
 if [ "$MQTT_ADV_CAMERA_SETTING_ENABLE" == "true" ]; then
     if [ "$MQTT_ADV_CAMERA_SETTING_RETAIN" == "true" ]; then
         RETAIN='"retain":true, '
@@ -410,11 +413,11 @@ if [ "$MQTT_ADV_CAMERA_SETTING_ENABLE" == "true" ]; then
     mqtt_publish
     hass_setup_switch "video.rotate" "Rotate 180" "rotate-right" $MQTT_ADV_CAMERA_SETTING_TOPIC "config"
     mqtt_publish
-    REMOVE="$OLD_ENTITIES"
+    REMOVE=""
 else
-    REMOVE="$OLD_ENTITIES $NEW_ENTITIES"
+    REMOVE="$NEW_ENTITIES"
 fi
-# Entities removed: the names of before (12/12) and, without camera settings, the new ones
+# Without camera settings their entities are removed
 for ITEM in $REMOVE; do
     hass_topic "${ITEM%%:*}" "${ITEM#*:}"
     $YI_HACK_PREFIX/bin/mqtt-pub -T $HA_QOS $HA_RETAIN -h $HOST $CLIENT_ID $MQTT_TLS $MQTT_CA_CERT $MQTT_CLIENT_CERT $MQTT_CLIENT_KEY -n $TOPIC -m ""

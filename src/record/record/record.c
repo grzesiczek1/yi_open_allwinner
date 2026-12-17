@@ -24,7 +24,8 @@
  *   a buffer in RAM, the last record.pre seconds and more. It never waits for
  *   the SD card: a slow card delays only the writer.
  * - events: the messages of avd copied by dispatcher to a queue /ipc_dispatch_N
- *   (start and stop of motion, abnormal sound and baby crying).
+ *   (start and stop of motion, abnormal sound, baby crying, and of person,
+ *   animal and vehicle of the NPU of avd).
  * - writer (main): MP4 files from the RAM buffer, and JPEGs asked to avd
  *   (/ipc_rmm 0x1007, like "avd -s"): one per event, taken when the event
  *   arrives and saved with the first file of the event; in "always" one per file.
@@ -36,19 +37,28 @@
  *   file plus record.pre seconds (with the defaults 5 + 25 s: within 30 s of
  *   the previous one) extends the same file: two separate files would overlap.
  *   While an event lasts (between its start and stop: motion, abnormal sound,
- *   baby crying) the file goes on. Files
- *   longer than record.max_length are split (at an IDR, without gaps);
+ *   baby crying, a person, animal or vehicle in view) the file goes on.
+ *   At every new minute record asks avd for a key frame (AVD_IDR),
+ *   so the next file starts at second 00 and not at the next IDR of the GOP;
  * - "off": nothing.
  *
  * Files: the layout of the Yi recordings, read by the web interface
  * (eventsdir.sh, eventsfile.sh), mqttv4, ftppush.sh, thumb.sh:
- *   PATH/2026Y12M06D10H/31M05S27.mp4 and .jpg   (%04dY%02dM%02dD%02dH/%02dM%02dS%02d:
+ *   PATH/2026Y12M06D10H/PD31M05S27.mp4 and .jpg (%04dY%02dM%02dD%02dH/%2s%02dM%02dS%02d:
  *                                                local time of the start, system.timezone;
  *                                                the last 2 digits = duration in seconds)
- *   PATH/tmp.mp4.tmp                            file being written
+ *   The 2 letters: what started the recording, MD motion, PD person, AD animal,
+ *   VD vehicle, SD abnormal sound, BD baby crying, CR mode "always". The files
+ *   that go on a long event (split at the minutes) have C as second letter: MC,
+ *   PC, AC, VC, SC, BC (the first file of the event has D).
+ *   Every file has its JPEG: the first of an event taken at the moment of the
+ *   event, the next ones when the file starts. On the JPEG avd draws the box of
+ *   the motion or of the objects of the event (person, animal, vehicle).
+ *   PATH/tmp.mp4.tmp                           file being written
  */
 
 #define _GNU_SOURCE
+#include <ctype.h>
 #include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
@@ -81,6 +91,9 @@
 #define RECORD_FOLDER   "/tmp/sd/record"                    /**< record folder */
 #define IPC_QUEUE       "/ipc_dispatch_2"                   /**< ipc queue */
 #define AVD_SNAPSHOT    0x1007                              /**< message to avd: JPEG snapshot */
+#define AVD_IDR         0x1008                              /**< message to avd: key frame now (payload: stream) */
+#define MIN_TAIL_MS     2000                                /**< no split at the minute when the event ends within this */
+#define IDR_DELAY_MS    150                                 /**< key frame asked this long after second 00 (not a frame of the minute before) */
 #define IDX_N           4096            /**< frames in the RAM buffer */
 #define MAX_PS          512             /**< bytes of a parameter set */
 #define POLL_MS         20                                  /**< ms between two polls of the shared frame buffer */
@@ -88,6 +101,9 @@
 #define EV_MOTION       1                   /**< motion_on: motion in progress */
 #define EV_SOUND        2                   /**< motion_on: abnormal sound in progress */
 #define EV_CRY          4                   /**< motion_on: baby crying in progress */
+#define EV_PERSON       8                   /**< motion_on: a person in view (NPU of avd) */
+#define EV_ANIMAL       16                  /**< motion_on: an animal in view (NPU of avd) */
+#define EV_VEHICLE      32                  /**< motion_on: a vehicle in view (NPU of avd) */
 #define SNAP_TIMEOUT_MS 3000                                /**< ms of waiting for the JPEG of avd */
 
 /** @brief Recording mode (record.mode). */
@@ -103,7 +119,7 @@ static const char *const stream_names[] = { "main", "sub", NULL };
 
 /** @brief Configuration (see items for the meaning of the values). */
 static struct conf {
-    int mode, pre, post, max_length, stream, audio, min_free, buffer;   /**< record.* values */
+    int mode, pre, post, stream, audio, min_free, buffer;   /**< record.* values */
     char *path, *jpeg, *queue, *timezone;   /**< record.path, record.jpeg, record.queue, system.timezone */
     int main_kbps, sub_kbps, fps, gop;  /**< video.* values of avd (foreign) */
 } c;
@@ -114,7 +130,6 @@ static const struct cfg_item items[] = {
     { "record.path", CFG_STRING, &c.path, 0, 0, NULL, "folder of the recordings (the web interface reads " RECORD_FOLDER ")" },
     { "record.pre", CFG_INT, &c.pre, 0, 60, NULL, "events: seconds recorded before the event" },
     { "record.post", CFG_INT, &c.post, 1, 300, NULL, "events: seconds recorded after the event" },
-    { "record.max_length", CFG_INT, &c.max_length, 10, 99, NULL, "events: longer files are split (the names have 2 digits for the seconds)" },
     { "record.stream", CFG_ENUM, &c.stream, 0, 0, stream_names, "main or sub" },
     { "record.audio", CFG_BOOL, &c.audio, 0, 0, NULL, "audio track (AAC, or G.711 that browsers don't play)" },
     { "record.jpeg", CFG_STRING, &c.jpeg, 0, 0, NULL, "JPEG of every file: low, high or WxH, empty = none" },
@@ -140,7 +155,6 @@ static void conf_defaults(struct conf *k)
     k->mode = MODE_MOTION;
     k->pre = 5;
     k->post = 25;
-    k->max_length = 99;
     k->stream = 0;
     k->audio = 1;
     k->min_free = 300;
@@ -279,6 +293,7 @@ static struct mp4_audio_cfg audio_seen;
 static unsigned ev_count;               /**< events received */
 static int64_t ev_mono;                 /**< monotonic ms of the last event */
 static int motion_on;                   /**< events in progress (between start and stop): EV_MOTION... */
+static int ev_kind;                     /**< kind of the last start (EV_MOTION...), 0 = none yet */
 static int64_t motion_since;            /**< monotonic ms of the start of the first of them */
 
 /**
@@ -584,20 +599,45 @@ static void *reader_thread(void *arg)
 /**
  * @brief Record an event and wake up the writer.
  * @param name name for the debug message
- * @param ev   kind: EV_MOTION, EV_SOUND, EV_CRY
+ * @param ev   kind: EV_MOTION, EV_SOUND, EV_CRY, EV_PERSON, EV_ANIMAL, EV_VEHICLE
  * @param on   1 = start, 0 = stop
  */
 static void event(const char *name, int ev, int on)
 {
     pthread_mutex_lock(&mu);
+    if (!on && !(motion_on & ev)) {             /* the end of an event not seen starting (record restarted) */
+        pthread_mutex_unlock(&mu);
+        DBG("event: %s ignored (no start seen)", name);
+        return;
+    }
     ev_count++;
     ev_mono = mono_ms();
     if (on && !motion_on) motion_since = ev_mono;
-    if (on) motion_on |= ev;
+    if (on) {
+        motion_on |= ev;
+        ev_kind = ev;
+    }
     else motion_on &= ~ev;
     pthread_cond_signal(&cv);
     pthread_mutex_unlock(&mu);
     DBG("event: %s", name);
+}
+
+/**
+ * @brief The 2 letters of the names of the files of an event.
+ * @param ev kind: EV_MOTION... (0: none, as motion)
+ * @return "MD", "SD", "BD", "PD", "AD" or "VD"
+ */
+static const char *ev_tag(int ev)
+{
+    switch (ev) {
+    case EV_SOUND:   return "SD";
+    case EV_CRY:     return "BD";
+    case EV_PERSON:  return "PD";
+    case EV_ANIMAL:  return "AD";
+    case EV_VEHICLE: return "VD";
+    default:         return "MD";
+    }
 }
 
 /**
@@ -652,6 +692,13 @@ static void *event_thread(void *arg)
         case 0x6003: event("baby crying stop", EV_CRY, 0); break;
         case 0x6004: event("abnormal sound", EV_SOUND, 1); break;
         case 0x6005: event("abnormal sound stop", EV_SOUND, 0); break;
+        /* NPU of avd: start, and stop with the id + 0x100 */
+        case 0x7006: event("person", EV_PERSON, 1); break;
+        case 0x7106: event("person gone", EV_PERSON, 0); break;
+        case 0x7008: event("animal", EV_ANIMAL, 1); break;
+        case 0x7108: event("animal gone", EV_ANIMAL, 0); break;
+        case 0x7007: event("vehicle", EV_VEHICLE, 1); break;
+        case 0x7107: event("vehicle gone", EV_VEHICLE, 0); break;
         }
     }
     if (q != (mqd_t) -1) mq_close(q);
@@ -666,6 +713,8 @@ static char tmp_mp4[PATH_MAX], tmp_jpg[PATH_MAX];   /**< temporary names of the 
 static uint32_t f_start;                /**< UTC seconds of the first frame */
 static unsigned f_version;              /**< ps.version used by the file */
 static int f_jpeg, need_idr;            /**< the file has a JPEG; video frames skipped until an IDR */
+static const char *f_tag = "CR";        /**< 2 letters of the name: what started the recording (ev_tag(), CR) */
+static int f_cont;                      /**< the file goes on an event (split at the minute): 2nd letter C */
 static int64_t retry_at;                /**< after an error: no new file before this time */
 
 /**
@@ -703,6 +752,27 @@ static int snapshot(const char *path, const char *res)
     for (t0 = mono_ms(); mono_ms() - t0 < SNAP_TIMEOUT_MS; sleep_ms(20))
         if (stat(path, &st) == 0) return 0;
     return -1;
+}
+
+/**
+ * @brief Ask avd for a key frame now on the recorded stream (AVD_IDR), without waiting.
+ */
+static void request_idr(void)
+{
+    uint8_t m[17];
+    mqd_t q;
+
+    memset(m, 0, sizeof(m));
+    m[0] = 2;                                   /* to avd */
+    m[4] = 8;                                   /* from an app */
+    m[8] = m[10] = AVD_IDR & 0xFF;
+    m[9] = m[11] = AVD_IDR >> 8;
+    m[12] = 1;
+    m[16] = c.stream ? 1 : 0;
+    q = mq_open(AVD_QUEUE, O_WRONLY | O_NONBLOCK);
+    if (q == (mqd_t) -1) return;
+    if (mq_send(q, (const char *) m, sizeof(m), 0) != 0) DBG("key frame request not sent: %s", strerror(errno));
+    mq_close(q);
 }
 
 /**
@@ -824,8 +894,12 @@ static int start_taken(const char *dir, int min, int sec)
 
     if (!d) return 0;
     snprintf(pre, sizeof(pre), "%02dM%02dS", min, sec);
-    while (!found && (e = readdir(d)))
-        found = !strncmp(e->d_name, pre, 6) && strstr(e->d_name, ".mp4") != NULL;
+    while (!found && (e = readdir(d))) {
+        const char *n = e->d_name;
+
+        if (isupper((unsigned char) n[0]) && isupper((unsigned char) n[1])) n += 2;   /* the 2 letters */
+        found = !strncmp(n, pre, 6) && strstr(n, ".mp4") != NULL;
+    }
     closedir(d);
     return found;
 }
@@ -851,16 +925,27 @@ static void apply_tz(void)
  * @brief JPEG now, for the file about to be opened (events: at the moment of the event).
  *
  * Saved as tmp_jpg; nothing if record.jpeg is empty or the folder is not available.
+ * With the event of the file (MD, PD, AD, VD) avd draws the box of what it saw
+ * (option "box=", snapshot.c of avd), if it saw it in the last 1.5 s.
  *
+ * @param tag 2 letters of the file (ev_tag(), "CR")
  * @return 1 if taken, else 0
  */
-static int take_jpeg(void)
+static int take_jpeg(const char *tag)
 {
+    static const char *const kinds[][2] = { { "MD", "motion" }, { "PD", "person" }, { "AD", "animal" },
+                                            { "VD", "vehicle" } };
+    char res[96];
+    size_t i;
     int ok;
 
     if (!c.jpeg[0] || !path_ok()) return 0;
     snprintf(tmp_jpg, sizeof(tmp_jpg), "%s/tmp.jpg.tmp", c.path);
-    ok = snapshot(tmp_jpg, c.jpeg) == 0;
+    snprintf(res, sizeof(res), "%s", c.jpeg);
+    for (i = 0; i < sizeof(kinds) / sizeof(kinds[0]); i++)
+        if (!strcmp(tag, kinds[i][0]))
+            snprintf(res + strlen(res), sizeof(res) - strlen(res), ",box=%s", kinds[i][1]);
+    ok = snapshot(tmp_jpg, res) == 0;
     if (!ok) logm("no JPEG from avd");
     return ok;
 }
@@ -918,7 +1003,7 @@ static int file_open(const struct frame *f, int jpeg)
         return -1;
     }
     need_idr = 1;
-    f_jpeg = jpeg ? take_jpeg() : 0;
+    f_jpeg = jpeg ? take_jpeg(f_tag) : 0;
     DBG("file started: %dx%d %s, audio %d", v.width, v.height, v.hevc ? "h265" : "h264", a.codec);
     return 0;
 }
@@ -965,7 +1050,8 @@ static void file_close(void)
 
         localtime_r(&tt, &tm);
         for (s = tm.tm_sec; s < 59 && start_taken(dir, tm.tm_min, s); s++) ;
-        snprintf(name, sizeof(name), "%s/%02dM%02dS%02d", dir, tm.tm_min, s, sec);
+        snprintf(name, sizeof(name), "%s/%c%c%02dM%02dS%02d", dir, f_tag[0],
+                 f_cont && strcmp(f_tag, "CR") ? 'C' : f_tag[1], tm.tm_min, s, sec);
     }
     {
         char p[PATH_MAX + 8];
@@ -1063,6 +1149,8 @@ static void always_step(uint64_t head)
             continue;
         }
         if (f.gap && mx) need_idr = 1;
+        f_tag = "CR";
+        f_cont = 0;
         if (!mx) {
             if (!is_key(f.type) || file_open(&f, 1) < 0) continue;
         } else if (is_key(f.type) && (f.wall / 60000 != (int64_t) f_start / 60 || ps_changed() ||
@@ -1109,8 +1197,12 @@ static int find_start(int64_t t, uint64_t *seq)
 /**
  * @brief Events: write the frames up to the end of the file (f_end).
  *
- * Files longer than record.max_length, or whose video parameters changed, are
- * split at an IDR.
+ * Files are split at the first IDR of a new minute (it ends at second 00, the
+ * next one starts there), unless the end comes within #MIN_TAIL_MS (no files of
+ * a fraction of a second: the file goes on a little past the minute), or when
+ * the video parameters change. The next file
+ * has its JPEG too, taken when the split is reached (the writer follows the
+ * live frames: around second 00).
  *
  * @param head first frame not in the buffer yet
  */
@@ -1125,9 +1217,11 @@ static void write_until_end(uint64_t head)
         }
         if (f.mono > f_end) break;              /* after the end: kept in RAM, a new event may extend the file */
         if (f.gap) need_idr = 1;
-        if (is_key(f.type) && (mp4_duration(mx) >= c.max_length * 1000LL || ps_changed())) {
-            file_close();                       /* long event: next file, without gaps and without JPEG */
-            if (file_open(&f, 0) < 0) break;
+        if (is_key(f.type) && (ps_changed() ||
+                               (f.wall / 60000 != (int64_t) f_start / 60 && f_end - f.mono >= MIN_TAIL_MS))) {
+            file_close();                       /* new minute: next file, without gaps, with its JPEG */
+            f_cont = 1;                         /* named XC: not the first file of the event */
+            if (file_open(&f, 1) < 0) break;
         }
         file_write(&f, fdata);
     }
@@ -1142,7 +1236,7 @@ static void motion_step(uint64_t head, int64_t now)
 {
     struct frame f;
     int64_t ev = 0, pre = c.pre * 1000LL, post = c.post * 1000LL;
-    int newev = 0, jpeg;
+    int newev = 0, jpeg, kind;
     uint64_t start = 0;
 
     pthread_mutex_lock(&mu);
@@ -1159,6 +1253,7 @@ static void motion_step(uint64_t head, int64_t now)
         newev = 1;
     }
     ev_seen = ev_count;
+    kind = ev_kind;
     pthread_mutex_unlock(&mu);
 
     /* an event later than the end + pre seconds: the current file ends, the event gets a new one */
@@ -1177,13 +1272,15 @@ static void motion_step(uint64_t head, int64_t now)
             return;
         }
         /* the JPEG first: the picture of the moment of the event (one per event, in its first file) */
-        jpeg = take_jpeg();
+        f_cont = 0;
+        jpeg = take_jpeg(ev_tag(kind));
         DBG("JPEG %s %.2f s after the event", jpeg ? "saved" : "failed", (mono_ms() - ev) / 1000.0);
         if (frame_get(start, &f, &fdata, &fcap) < 0 || file_open(&f, 0) < 0) {
             if (jpeg) unlink(tmp_jpg);
             return;
         }
         f_jpeg = jpeg;
+        f_tag = ev_tag(kind);                   /* the event that starts the file, also for its next files */
         wpos = start;
         f_end = ev + post;
         DBG("event file from %.1f s before the event", (ev - f.mono) / 1000.0);
@@ -1319,6 +1416,7 @@ int main(int argc, char **argv)
     pthread_t tr, te;
     time_t mtime;
     int64_t last_check = 0;
+    int64_t idr_min = -1;                       /* minute (UTC s / 60) of the last key frame request, -1 = none */
     int o, print = 0, mode, stream, audio;
     uint32_t bsize;
 
@@ -1422,6 +1520,16 @@ int main(int argc, char **argv)
             continue;
         }
         now = mono_ms();
+        /* a file is open and a new minute began: key frame, the next file starts at second 00 */
+        if (mx) {
+            clock_gettime(CLOCK_REALTIME, &ts);
+            if (ts.tv_sec / 60 != idr_min && (ts.tv_sec % 60) * 1000 + ts.tv_nsec / 1000000 >= IDR_DELAY_MS) {
+                if (idr_min >= 0) request_idr();
+                idr_min = ts.tv_sec / 60;
+            }
+        } else {
+            idr_min = -1;
+        }
         if (c.mode == MODE_ALWAYS) always_step(head);
         else motion_step(head, now);
     }

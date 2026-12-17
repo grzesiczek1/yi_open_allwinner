@@ -38,6 +38,9 @@ typedef struct
     char *topic_motion_files;
     char *topic_sound_detection;
     char *topic_baby_crying;
+    char *topic_ai_person;
+    char *topic_ai_animal;
+    char *topic_ai_vehicle;
     char *birth_msg;
     char *will_msg;
     char *motion_start_msg;
@@ -45,6 +48,9 @@ typedef struct
     char *ai_person_detection_msg;
     char *ai_vehicle_detection_msg;
     char *ai_animal_detection_msg;
+    char *ai_person_detection_stop_msg;
+    char *ai_animal_detection_stop_msg;
+    char *ai_vehicle_detection_stop_msg;
     char *baby_crying_msg;
     char *baby_crying_stop_msg;
     char *sound_detection_msg;

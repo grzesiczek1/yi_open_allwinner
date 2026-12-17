@@ -94,6 +94,7 @@ static void handle_ipc_baby_crying();
 static void handle_ipc_sound_detection();
 static void handle_ipc_baby_crying_stop();
 static void handle_ipc_sound_detection_stop();
+static void handle_ipc_ai_detection_stop(int type, const char *name);
 static void handle_ipc_command(int cmd);
 
 static void handle_ipc_unrecognized();
@@ -292,6 +293,21 @@ static int parse_message(char *msg, ssize_t len)
     else if((len >= sizeof(IPC_SOUND_DETECTION_STOP) - 1) && (memcmp(msg, IPC_SOUND_DETECTION_STOP, sizeof(IPC_SOUND_DETECTION_STOP) - 1)==0))
     {
         handle_ipc_sound_detection_stop();
+        return 0;
+    }
+    else if((len >= sizeof(IPC_AI_PERSON_DETECTION_STOP_C) - 1) && (memcmp(msg, IPC_AI_PERSON_DETECTION_STOP_C, sizeof(IPC_AI_PERSON_DETECTION_STOP_C) - 1)==0))
+    {
+        handle_ipc_ai_detection_stop(IPC_MSG_AI_PERSON_DETECTION_STOP, "PERSON");
+        return 0;
+    }
+    else if((len >= sizeof(IPC_AI_VEHICLE_DETECTION_STOP_C) - 1) && (memcmp(msg, IPC_AI_VEHICLE_DETECTION_STOP_C, sizeof(IPC_AI_VEHICLE_DETECTION_STOP_C) - 1)==0))
+    {
+        handle_ipc_ai_detection_stop(IPC_MSG_AI_VEHICLE_DETECTION_STOP, "VEHICLE");
+        return 0;
+    }
+    else if((len >= sizeof(IPC_AI_ANIMAL_DETECTION_STOP_C) - 1) && (memcmp(msg, IPC_AI_ANIMAL_DETECTION_STOP_C, sizeof(IPC_AI_ANIMAL_DETECTION_STOP_C) - 1)==0))
+    {
+        handle_ipc_ai_detection_stop(IPC_MSG_AI_ANIMAL_DETECTION_STOP, "ANIMAL");
         return 0;
     }
     else if((len >= sizeof(IPC_SWITCH_OFF) - 1) && (memcmp(msg, IPC_SWITCH_OFF , sizeof(IPC_SWITCH_OFF) - 1)==0))
@@ -570,6 +586,12 @@ static void handle_ipc_sound_detection_stop()
 {
     ipc_debug("GOT SOUND DETECTION STOP\n");
     call_callback(IPC_MSG_SOUND_DETECTION_STOP);
+}
+
+static void handle_ipc_ai_detection_stop(int type, const char *name)
+{
+    ipc_debug("GOT AI_%s_DETECTION STOP\n", name);
+    call_callback(type);
 }
 
 static void handle_ipc_command(int cmd)

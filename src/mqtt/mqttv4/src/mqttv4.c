@@ -212,25 +212,13 @@ void callback_ai_person_detection(void *arg)
     long int sz;
     char *bufferImage;
     mqtt_msg_t msg;
-    int ti;
 
     fprintf(stderr, "CALLBACK AI_PERSON_DETECTION\n");
 
-    ti = get_thread_index(TH_AVAILABLE);
-    fprintf(stderr, "Thread %d available\n", ti);
-    if (ti >= 0 ) {
-        time(&filesThread[ti].timeStart);
-        filesThread[ti].running = TH_WAITING;
-    }
+    // No slot of the files list: that one starts and ends with the motion
 
-    // Send start message
-    msg.msg=mqttv4_conf.ai_human_detection_msg;
-    msg.len=strlen(msg.msg);
-    msg.topic=topic;
-
-    snprintf(topic, sizeof(topic), "%s/%s", mqttv4_conf.mqtt_prefix, mqttv4_conf.topic_motion);
-
-    mqtt_send_message(&msg, conf.retain_motion);
+    // Start message on its own topic
+    send_event_msg(mqttv4_conf.topic_ai_person, mqttv4_conf.ai_person_detection_msg, conf.retain_ai_detection);
 
     if (strcmp(EMPTY_TOPIC, mqttv4_conf.topic_motion_image) != 0) {
         // Send image
@@ -289,25 +277,13 @@ void callback_ai_vehicle_detection(void *arg)
     long int sz;
     char *bufferImage;
     mqtt_msg_t msg;
-    int ti;
 
     fprintf(stderr, "CALLBACK AI_VEHICLE_DETECTION\n");
 
-    ti = get_thread_index(TH_AVAILABLE);
-    fprintf(stderr, "Thread %d available\n", ti);
-    if (ti >= 0 ) {
-        time(&filesThread[ti].timeStart);
-        filesThread[ti].running = TH_WAITING;
-    }
+    // No slot of the files list: that one starts and ends with the motion
 
-    // Send start message
-    msg.msg=mqttv4_conf.ai_vehicle_detection_msg;
-    msg.len=strlen(msg.msg);
-    msg.topic=topic;
-
-    snprintf(topic, sizeof(topic), "%s/%s", mqttv4_conf.mqtt_prefix, mqttv4_conf.topic_motion);
-
-    mqtt_send_message(&msg, conf.retain_motion);
+    // Start message on its own topic
+    send_event_msg(mqttv4_conf.topic_ai_vehicle, mqttv4_conf.ai_vehicle_detection_msg, conf.retain_ai_detection);
 
     if (strcmp(EMPTY_TOPIC, mqttv4_conf.topic_motion_image) != 0) {
         // Send image
@@ -366,25 +342,13 @@ void callback_ai_animal_detection(void *arg)
     long int sz;
     char *bufferImage;
     mqtt_msg_t msg;
-    int ti;
 
     fprintf(stderr, "CALLBACK AI_ANIMAL_DETECTION\n");
 
-    ti = get_thread_index(TH_AVAILABLE);
-    fprintf(stderr, "Thread %d available\n", ti);
-    if (ti >= 0 ) {
-        time(&filesThread[ti].timeStart);
-        filesThread[ti].running = TH_WAITING;
-    }
+    // No slot of the files list: that one starts and ends with the motion
 
-    // Send start message
-    msg.msg=mqttv4_conf.ai_animal_detection_msg;
-    msg.len=strlen(msg.msg);
-    msg.topic=topic;
-
-    snprintf(topic, sizeof(topic), "%s/%s", mqttv4_conf.mqtt_prefix, mqttv4_conf.topic_motion);
-
-    mqtt_send_message(&msg, conf.retain_motion);
+    // Start message on its own topic
+    send_event_msg(mqttv4_conf.topic_ai_animal, mqttv4_conf.ai_animal_detection_msg, conf.retain_ai_detection);
 
     if (strcmp(EMPTY_TOPIC, mqttv4_conf.topic_motion_image) != 0) {
         // Send image
@@ -528,6 +492,25 @@ void callback_sound_detection_stop(void *arg)
 {
     fprintf(stderr, "CALLBACK SOUND DETECTION STOP\n");
     send_event_msg(mqttv4_conf.topic_sound_detection, mqttv4_conf.sound_detection_stop_msg, conf.retain_sound_detection);
+}
+
+/* End of the AI detections (avd, from 16/12): stop message on the topic of the class */
+void callback_ai_person_detection_stop(void *arg)
+{
+    fprintf(stderr, "CALLBACK AI_PERSON_DETECTION STOP\n");
+    send_event_msg(mqttv4_conf.topic_ai_person, mqttv4_conf.ai_person_detection_stop_msg, conf.retain_ai_detection);
+}
+
+void callback_ai_vehicle_detection_stop(void *arg)
+{
+    fprintf(stderr, "CALLBACK AI_VEHICLE_DETECTION STOP\n");
+    send_event_msg(mqttv4_conf.topic_ai_vehicle, mqttv4_conf.ai_vehicle_detection_stop_msg, conf.retain_ai_detection);
+}
+
+void callback_ai_animal_detection_stop(void *arg)
+{
+    fprintf(stderr, "CALLBACK AI_ANIMAL_DETECTION STOP\n");
+    send_event_msg(mqttv4_conf.topic_ai_animal, mqttv4_conf.ai_animal_detection_stop_msg, conf.retain_ai_detection);
 }
 
 void callback_command(void *arg)
@@ -685,6 +668,9 @@ int main(int argc, char **argv)
         ipc_set_callback(IPC_MSG_SOUND_DETECTION, &callback_sound_detection);
         ipc_set_callback(IPC_MSG_BABY_CRYING_STOP, &callback_baby_crying_stop);
         ipc_set_callback(IPC_MSG_SOUND_DETECTION_STOP, &callback_sound_detection_stop);
+        ipc_set_callback(IPC_MSG_AI_PERSON_DETECTION_STOP, &callback_ai_person_detection_stop);
+        ipc_set_callback(IPC_MSG_AI_VEHICLE_DETECTION_STOP, &callback_ai_vehicle_detection_stop);
+        ipc_set_callback(IPC_MSG_AI_ANIMAL_DETECTION_STOP, &callback_ai_animal_detection_stop);
     }
     ipc_set_callback(IPC_MSG_COMMAND, &callback_command);
 
@@ -794,6 +780,10 @@ static void handle_config(const char *key, const char *value)
     {
         conf.retain_sound_detection = is_true(value);
     }
+    else if(strcmp(key, "retain_ai_detection")==0)
+    {
+        conf.retain_ai_detection = is_true(value);
+    }
     else if(strcmp(key, "prefix")==0)
     {
         conf.mqtt_prefix=malloc((char)strlen(value)+1);
@@ -833,6 +823,30 @@ static void handle_config(const char *key, const char *value)
     else if(strcmp(key, "topic_baby_crying")==0)
     {
         mqttv4_conf.topic_baby_crying=strdup(value);
+    }
+    else if(strcmp(key, "topic_ai_person")==0)
+    {
+        mqttv4_conf.topic_ai_person=strdup(value);
+    }
+    else if(strcmp(key, "topic_ai_animal")==0)
+    {
+        mqttv4_conf.topic_ai_animal=strdup(value);
+    }
+    else if(strcmp(key, "topic_ai_vehicle")==0)
+    {
+        mqttv4_conf.topic_ai_vehicle=strdup(value);
+    }
+    else if(strcmp(key, "ai_person_detection_stop_msg")==0)
+    {
+        mqttv4_conf.ai_person_detection_stop_msg=strdup(value);
+    }
+    else if(strcmp(key, "ai_animal_detection_stop_msg")==0)
+    {
+        mqttv4_conf.ai_animal_detection_stop_msg=strdup(value);
+    }
+    else if(strcmp(key, "ai_vehicle_detection_stop_msg")==0)
+    {
+        mqttv4_conf.ai_vehicle_detection_stop_msg=strdup(value);
     }
     else if(strcmp(key, "baby_crying_stop_msg")==0)
     {
@@ -914,6 +928,9 @@ static void init_mqttv4_config()
     mqttv4_conf.topic_motion_files=NULL;
     mqttv4_conf.topic_sound_detection=NULL;
     mqttv4_conf.topic_baby_crying=NULL;
+    mqttv4_conf.topic_ai_person=NULL;
+    mqttv4_conf.topic_ai_animal=NULL;
+    mqttv4_conf.topic_ai_vehicle=NULL;
     mqttv4_conf.birth_msg=NULL;
     mqttv4_conf.will_msg=NULL;
     mqttv4_conf.motion_start_msg=NULL;
@@ -925,6 +942,9 @@ static void init_mqttv4_config()
     mqttv4_conf.sound_detection_msg=NULL;
     mqttv4_conf.baby_crying_stop_msg=NULL;
     mqttv4_conf.sound_detection_stop_msg=NULL;
+    mqttv4_conf.ai_person_detection_stop_msg=NULL;
+    mqttv4_conf.ai_animal_detection_stop_msg=NULL;
+    mqttv4_conf.ai_vehicle_detection_stop_msg=NULL;
 
     if(avd_settings_read("network_services", &handle_network_services)!=0 ||
        avd_settings_read("mqtt", &handle_config)!=0)
@@ -1037,4 +1057,16 @@ static void init_mqttv4_config()
         mqttv4_conf.baby_crying_stop_msg=strdup("crying_stop");
     if(mqttv4_conf.sound_detection_stop_msg == NULL)
         mqttv4_conf.sound_detection_stop_msg=strdup("sound_stop");
+    if(mqttv4_conf.topic_ai_person == NULL)
+        mqttv4_conf.topic_ai_person=strdup("ai_person");
+    if(mqttv4_conf.topic_ai_animal == NULL)
+        mqttv4_conf.topic_ai_animal=strdup("ai_animal");
+    if(mqttv4_conf.topic_ai_vehicle == NULL)
+        mqttv4_conf.topic_ai_vehicle=strdup("ai_vehicle");
+    if(mqttv4_conf.ai_person_detection_stop_msg == NULL)
+        mqttv4_conf.ai_person_detection_stop_msg=strdup("person_stop");
+    if(mqttv4_conf.ai_animal_detection_stop_msg == NULL)
+        mqttv4_conf.ai_animal_detection_stop_msg=strdup("animal_stop");
+    if(mqttv4_conf.ai_vehicle_detection_stop_msg == NULL)
+        mqttv4_conf.ai_vehicle_detection_stop_msg=strdup("vehicle_stop");
 }

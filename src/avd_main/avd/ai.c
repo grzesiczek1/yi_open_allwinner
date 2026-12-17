@@ -47,6 +47,7 @@
 #include <arm_neon.h>
 #endif
 #include "ai.h"
+#include "snapshot.h"
 #include "npu/netcore.h"
 #include "npu/nrt.h"
 
@@ -59,6 +60,8 @@
 #define AI_NICE     10                  /**< priority of the thread */
 #define MAX_FAIL    10                  /**< NPU failures in a row before giving up */
 #define PAD         114                 /**< letterbox gray, as in the training */
+#define MAX_CAND    64                  /**< objects per class before the NMS */
+#define NMS_IOU     0.45f               /**< NMS: boxes overlapping more than this are the same object */
 #define MAX_IN_W    640                 /**< widest network input handled */
 #define AI_DEBUG_INPUT "/tmp/ai_input.rgb"  /**< debug.log: one input of the network, for checks on the PC */
 
@@ -67,6 +70,15 @@ static const unsigned char msg_event[NCLS][16] = {
     { 4, 0, 0, 0, 2, 0, 0, 0, 0x06, 0x70, 0x06, 0x70, 0, 0, 0, 0 },
     { 4, 0, 0, 0, 2, 0, 0, 0, 0x08, 0x70, 0x08, 0x70, 0, 0, 0, 0 },
     { 4, 0, 0, 0, 2, 0, 0, 0, 0x07, 0x70, 0x07, 0x70, 0, 0, 0, 0 },
+};
+/**
+ * @brief End events (the id of the event + 0x100): person, animal, vehicle
+ *        gone. record ends the event recording with them.
+ */
+static const unsigned char msg_gone[NCLS][16] = {
+    { 4, 0, 0, 0, 2, 0, 0, 0, 0x06, 0x71, 0x06, 0x71, 0, 0, 0, 0 },
+    { 4, 0, 0, 0, 2, 0, 0, 0, 0x08, 0x71, 0x08, 0x71, 0, 0, 0, 0 },
+    { 4, 0, 0, 0, 2, 0, 0, 0, 0x07, 0x71, 0x07, 0x71, 0, 0, 0, 0 },
 };
 static const char *const cls_name[NCLS] = { "person", "animal", "vehicle" };
 
@@ -88,6 +100,14 @@ static struct {
 } cls[NCLS];
 
 static float sig_lut[NHEAD][256];   /**< sigmoid(q x scale) of every int8 q, by head */
+static float hscale[NHEAD];         /**< scale of the int8 values of every head */
+
+/** @brief An object of an analysis: box in pixels of the input of the network, score. */
+struct cand {
+    float x0, y0, x1, y1, score;
+};
+static struct cand cand[NCLS][MAX_CAND];    /**< objects above #SCORE_MIN of the last analysis, by class */
+static int ncand[NCLS];
 static int8_t *hbuf[NHEAD];         /**< cached copy of the heads (the arena is uncached) */
 
 /**
@@ -105,8 +125,9 @@ static long long now_ms(void)
 /**
  * @brief Send an event to dispatcher (message queue #IPC_QUEUE, non blocking).
  * @param k class
+ * @param on 1: the class appears (#msg_event), 0: it is gone (#msg_gone)
  */
-static void send_event(int k)
+static void send_event(int k, int on)
 {
     mqd_t q = mq_open(IPC_QUEUE, O_WRONLY | O_NONBLOCK);
 
@@ -114,8 +135,8 @@ static void send_event(int k)
         fprintf(stderr, "ai: %s: %s (is dispatcher running?)\n", IPC_QUEUE, strerror(errno));
         return;
     }
-    if (mq_send(q, (const char *) msg_event[k], 16, 0) != 0)
-        fprintf(stderr, "ai: send %s: %s\n", cls_name[k], strerror(errno));
+    if (mq_send(q, (const char *) (on ? msg_event[k] : msg_gone[k]), 16, 0) != 0)
+        fprintf(stderr, "ai: send %s%s: %s\n", cls_name[k], on ? "" : " gone", strerror(errno));
     mq_close(q);
 }
 
@@ -281,11 +302,91 @@ static void expand(void)
 }
 
 /**
+ * @brief Add an object to #cand; when full it replaces the worst one, if better.
+ * @param k  class
+ * @param sc score
+ * @param cx centre (pixels of the input of the network)
+ * @param cy centre
+ * @param w  width
+ * @param h  height
+ */
+static void add_cand(int k, float sc, float cx, float cy, float w, float h)
+{
+    struct cand *c;
+    int i, worst = 0;
+
+    if (ncand[k] < MAX_CAND) {
+        c = &cand[k][ncand[k]++];
+    } else {
+        for (i = 1; i < MAX_CAND; i++)
+            if (cand[k][i].score < cand[k][worst].score) worst = i;
+        if (cand[k][worst].score >= sc) return;
+        c = &cand[k][worst];
+    }
+    c->x0 = cx - w / 2;
+    c->y0 = cy - h / 2;
+    c->x1 = cx + w / 2;
+    c->y1 = cy + h / 2;
+    c->score = sc;
+}
+
+/**
+ * @brief Intersection over union of two boxes.
+ * @param a box
+ * @param b box
+ * @return IoU 0..1
+ */
+static float iou(const struct cand *a, const struct cand *b)
+{
+    float w = fminf(a->x1, b->x1) - fmaxf(a->x0, b->x0), h = fminf(a->y1, b->y1) - fmaxf(a->y0, b->y0), in, un;
+
+    if (w <= 0 || h <= 0) return 0;
+    in = w * h;
+    un = (a->x1 - a->x0) * (a->y1 - a->y0) + (b->x1 - b->x0) * (b->y1 - b->y0) - in;
+    return un > 0 ? in / un : 0;
+}
+
+/**
+ * @brief Boxes of a class to snapshot.c: NMS of #cand (best first, a box
+ *        overlapping a kept one more than #NMS_IOU is the same object), in
+ *        thousandths of the frame (the letterbox is top-left).
+ * @param k class
+ */
+static void send_boxes(int k)
+{
+    struct snap_box out[BOX_MAX];
+    float sx, sy, r;
+    int used[MAX_CAND], i, j, best, n = 0;
+
+    /* the frame fills the input from the top-left corner, scaled by r */
+    r = fminf((float) net_hd[10] / cfg.width, (float) net_hd[11] / cfg.height);
+    sx = 1000.0f / (cfg.width * r);
+    sy = 1000.0f / (cfg.height * r);
+    memset(used, 0, sizeof(used));
+    while (n < BOX_MAX) {
+        best = -1;
+        for (i = 0; i < ncand[k]; i++)
+            if (!used[i] && (best < 0 || cand[k][i].score > cand[k][best].score)) best = i;
+        if (best < 0) break;
+        used[best] = 1;
+        for (j = 0; j < ncand[k]; j++)
+            if (!used[j] && iou(&cand[k][best], &cand[k][j]) > NMS_IOU) used[j] = 1;
+        out[n].x0 = (short) fmaxf(0, fminf(1000, cand[k][best].x0 * sx));
+        out[n].y0 = (short) fmaxf(0, fminf(1000, cand[k][best].y0 * sy));
+        out[n].x1 = (short) fmaxf(0, fminf(1000, cand[k][best].x1 * sx));
+        out[n].y1 = (short) fmaxf(0, fminf(1000, cand[k][best].y1 * sy));
+        n++;
+    }
+    snapshot_boxes(BOX_PERSON + k, out, n);
+}
+
+/**
  * @brief Read the heads: objects per enabled class (count and best score).
  *
  * Channel ch of head i at (y, x) is at off + (ch / 8) * surf + y * line +
- * x * 8 + ch % 8; channels 0-3 box, 4 objectness, 8.. classes. The boxes are
- * not needed for the events: no NMS, the count is of the cells above the score.
+ * x * 8 + ch % 8; channels 0-3 box, 4 objectness, 8.. classes. The count is of
+ * the cells above the score (no NMS: the events need only presence); the boxes
+ * of the cells go to #cand (at most #MAX_CAND per class, the best ones kept).
  */
 static void decode(void)
 {
@@ -294,10 +395,12 @@ static void decode(void)
     for (k = 0; k < NCLS; k++) {
         cls[k].count = 0;
         cls[k].best = 0;
+        ncand[k] = 0;
     }
     for (i = 0; i < NHEAD; i++) {
         uint32_t off = net_outs[i][0], line = net_outs[i][1], surf = net_outs[i][2];
         int ns = (net_outs[i][3] + 7) / 8, gh = net_outs[i][4], gw = net_outs[i][5];
+        float stride = (float) net_hd[10] / gw, q = hscale[i];
 
         memcpy(hbuf[i], net_A + off, (size_t) surf * ns);
 #define V(ch, yy, xx) hbuf[i][(size_t) ((ch) / 8) * surf + (size_t) (yy) * line + (size_t) (xx) * 8 + (ch) % 8]
@@ -312,6 +415,8 @@ static void decode(void)
                     if (sc < SCORE_MIN) continue;
                     cls[k].count++;
                     if (sc > cls[k].best) cls[k].best = sc;
+                    add_cand(k, sc, ((int8_t) V(0, y, x) * q + x) * stride, ((int8_t) V(1, y, x) * q + y) * stride,
+                             expf((int8_t) V(2, y, x) * q) * stride, expf((int8_t) V(3, y, x) * q) * stride);
                 }
             }
 #undef V
@@ -330,14 +435,18 @@ static void events(long long t)
     for (k = 0; k < NCLS; k++) {
         if (!enabled[k]) continue;
         cls[k].streak = cls[k].count ? cls[k].streak + 1 : 0;
-        if (cls[k].count) cls[k].last_seen = t;
+        if (cls[k].count) {
+            cls[k].last_seen = t;
+            send_boxes(k);
+        }
         if (!cls[k].present && cls[k].streak >= HITS) {
             cls[k].present = 1;
             printf("ai: %s (score %.2f)\n", cls_name[k], cls[k].best);
-            send_event(k);
+            send_event(k, 1);
         } else if (cls[k].present && t - cls[k].last_seen >= cfg.hold * 1000LL) {
             cls[k].present = 0;
             printf("ai: %s gone\n", cls_name[k]);
+            send_event(k, 0);
         }
     }
 }
@@ -464,6 +573,7 @@ int ai_start(const struct ai_cfg *c)
     for (i = 0; i < NHEAD; i++) {
         float sc;
         memcpy(&sc, &net_hd[13 + i], 4);
+        hscale[i] = sc;
         for (q = 0; q < 256; q++) sig_lut[i][q] = 1 / (1 + expf(-(int8_t) q * sc));
         hbuf[i] = malloc((size_t) net_outs[i][2] * ((net_outs[i][3] + 7) / 8));
         if (!hbuf[i]) {
@@ -517,6 +627,10 @@ void ai_stop(void)
         pthread_mutex_unlock(&rgb_lock);
         pthread_join(th, NULL);
         pthread_join(th_grab, NULL);
+        for (i = 0; i < NCLS; i++) {          /* no event left open in record */
+            if (cls[i].present) send_event(i, 0);
+            cls[i].present = 0;
+        }
         AW_MPI_VI_DisableVirChn(cfg.vipp, cfg.chn);
         AW_MPI_VI_DestoryVirChn(cfg.vipp, cfg.chn);
     }

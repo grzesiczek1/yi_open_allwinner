@@ -47,7 +47,9 @@
 #include <unistd.h>
 
 #include <mm_common.h>
+#include <mm_comm_region.h>
 #include <mm_comm_venc.h>
+#include <mpi_region.h>
 #include <mpi_vi.h>
 #include <mpi_venc.h>
 
@@ -74,6 +76,21 @@ static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
 
 /** @brief Debug message on stderr. */
 #define DBG(...) do { if (cfg.debug) fprintf(stderr, __VA_ARGS__); } while (0)
+
+/** @brief Overlay region of the boxes (osd.c uses 20-23). */
+#define BOX_HANDLE  30
+
+/** @brief Names of the kinds of boxes (option "box="). */
+static const char *const box_names[BOX_KINDS] = { "motion", "person", "animal", "vehicle" };
+/** @brief Colours (ARGB1555): motion yellow, person red, animal green, vehicle cyan. */
+static const uint16_t box_colors[BOX_KINDS] = { 0xffe0, 0xfc00, 0x83e0, 0x83ff };
+/** @brief Last boxes of every kind and when they were seen. */
+static struct {
+    struct snap_box b[BOX_MAX];
+    int n;
+    struct timespec t;
+} boxes[BOX_KINDS];
+static pthread_mutex_t box_lock = PTHREAD_MUTEX_INITIALIZER;
 
 /**
  * @brief Milliseconds elapsed since t0 (CLOCK_MONOTONIC).
@@ -110,6 +127,149 @@ static int parse_res(const char *res, int *w, int *h)
     *h &= ~7;
     if (*w < MIN_SIZE || *h < MIN_SIZE || *w > cfg.width[0] || *h > cfg.height[0]) return -1;
     return 0;
+}
+
+/** @brief Keep the boxes of a kind (see snapshot.h). */
+void snapshot_boxes(int kind, const struct snap_box *b, int n)
+{
+    if (kind < 0 || kind >= BOX_KINDS || n <= 0) return;
+    if (n > BOX_MAX) n = BOX_MAX;
+    pthread_mutex_lock(&box_lock);
+    memcpy(boxes[kind].b, b, n * sizeof(*b));
+    boxes[kind].n = n;
+    clock_gettime(CLOCK_MONOTONIC, &boxes[kind].t);
+    pthread_mutex_unlock(&box_lock);
+}
+
+/**
+ * @brief Draw the outline of a rectangle in an ARGB1555 bitmap (clipped).
+ * @param px     bitmap
+ * @param bw     width of the bitmap
+ * @param bh     height of the bitmap
+ * @param x0     left (bitmap coordinates)
+ * @param y0     top
+ * @param x1     right (excluded)
+ * @param y1     bottom (excluded)
+ * @param th     thickness of the lines
+ * @param color  colour
+ */
+static void draw_rect(uint16_t *px, int bw, int bh, int x0, int y0, int x1, int y1, int th, uint16_t color)
+{
+    int x, y;
+
+    for (y = y0; y < y1; y++) {
+        if (y < 0 || y >= bh) continue;
+        for (x = x0; x < x1; x++) {
+            if (x < 0 || x >= bw) continue;
+            if (y < y0 + th || y >= y1 - th || x < x0 + th || x >= x1 - th) px[y * bw + x] = color;
+        }
+    }
+}
+
+/**
+ * @brief Attach to the JPEG encoder a region with the recent boxes of a kind.
+ *
+ * One region over all the boxes (the encoder wants positions and sizes in
+ * steps of 16 pixels, the lines are drawn at the exact pixels inside it),
+ * in the coordinates of the final image. Call after StartRecvPic, like
+ * osd_attach().
+ *
+ * @param kind  BOX_MOTION... BOX_VEHICLE
+ * @param venc  JPEG encoder channel
+ * @param w     width of the image
+ * @param h     height of the image
+ * @return 1 if the region is attached (box_detach()), 0 if no recent boxes or errors
+ */
+static int box_attach(int kind, int venc, int w, int h)
+{
+    struct snap_box b[BOX_MAX];
+    int n = 0, i, th, ux0 = w, uy0 = h, ux1 = 0, uy1 = 0, rx, ry, rw, rh;
+    RGN_ATTR_S a;
+    RGN_CHN_ATTR_S ca;
+    MPP_CHN_S chn = { MOD_ID_VENC, 0, venc };
+    BITMAP_S bm;
+    uint16_t *px;
+
+    if (kind < 0 || kind >= BOX_KINDS) return 0;
+    pthread_mutex_lock(&box_lock);
+    if (boxes[kind].n && ms_since(&boxes[kind].t) <= BOX_AGE_MS) {
+        n = boxes[kind].n;
+        memcpy(b, boxes[kind].b, n * sizeof(*b));
+    }
+    pthread_mutex_unlock(&box_lock);
+    if (!n) {
+        DBG("snapshot: no recent %s box\n", box_names[kind]);
+        return 0;
+    }
+    th = w / 320;                               /* 2 pixels at 640, 6 at 1920 */
+    if (th < 2) th = 2;
+    for (i = 0; i < n; i++) {                   /* to pixels, at least 4 lines wide */
+        b[i].x0 = b[i].x0 * w / 1000;
+        b[i].x1 = b[i].x1 * w / 1000;
+        b[i].y0 = b[i].y0 * h / 1000;
+        b[i].y1 = b[i].y1 * h / 1000;
+        if (b[i].x1 - b[i].x0 < 4 * th) b[i].x1 = b[i].x0 + 4 * th;
+        if (b[i].y1 - b[i].y0 < 4 * th) b[i].y1 = b[i].y0 + 4 * th;
+        if (b[i].x0 < ux0) ux0 = b[i].x0;
+        if (b[i].y0 < uy0) uy0 = b[i].y0;
+        if (b[i].x1 > ux1) ux1 = b[i].x1;
+        if (b[i].y1 > uy1) uy1 = b[i].y1;
+    }
+    rx = (ux0 < 0 ? 0 : ux0) & ~15;
+    ry = (uy0 < 0 ? 0 : uy0) & ~15;
+    rw = ((ux1 + 15) & ~15) - rx;
+    rh = ((uy1 + 15) & ~15) - ry;
+    if (rx + rw > (w & ~15)) rw = (w & ~15) - rx;
+    if (ry + rh > (h & ~15)) rh = (h & ~15) - ry;
+    if (rw < 16 || rh < 16) return 0;
+    if (!(px = calloc((size_t) rw * rh, 2))) return 0;
+    for (i = 0; i < n; i++)
+        draw_rect(px, rw, rh, b[i].x0 - rx, b[i].y0 - ry, b[i].x1 - rx, b[i].y1 - ry, th, box_colors[kind]);
+
+    memset(&a, 0, sizeof(a));
+    a.enType = OVERLAY_RGN;
+    a.unAttr.stOverlay.mPixelFmt = MM_PIXEL_FORMAT_RGB_1555;
+    a.unAttr.stOverlay.mBgColor = 0;
+    a.unAttr.stOverlay.mSize.Width = rw;
+    a.unAttr.stOverlay.mSize.Height = rh;
+    if (AW_MPI_RGN_Create(BOX_HANDLE, &a) != SUCCESS) {
+        fprintf(stderr, "snapshot: box region: create failed\n");
+        free(px);
+        return 0;
+    }
+    bm.mPixelFormat = MM_PIXEL_FORMAT_RGB_1555;
+    bm.mWidth = rw;
+    bm.mHeight = rh;
+    bm.mpData = px;
+    AW_MPI_RGN_SetBitMap(BOX_HANDLE, &bm);
+    free(px);
+    memset(&ca, 0, sizeof(ca));
+    ca.bShow = TRUE;
+    ca.enType = OVERLAY_RGN;
+    ca.unChnAttr.stOverlayChn.stPoint.X = rx;
+    ca.unChnAttr.stOverlayChn.stPoint.Y = ry;
+    ca.unChnAttr.stOverlayChn.mFgAlpha = 0;     /* the alpha of every pixel decides */
+    ca.unChnAttr.stOverlayChn.mBgAlpha = 0;
+    ca.unChnAttr.stOverlayChn.mLayer = 1;
+    if (AW_MPI_RGN_AttachToChn(BOX_HANDLE, &chn, &ca) != SUCCESS) {
+        fprintf(stderr, "snapshot: box region %dx%d at %d,%d: attach failed\n", rw, rh, rx, ry);
+        AW_MPI_RGN_Destroy(BOX_HANDLE);
+        return 0;
+    }
+    DBG("snapshot: %d %s box(es), region %dx%d at %d,%d\n", n, box_names[kind], rw, rh, rx, ry);
+    return 1;
+}
+
+/**
+ * @brief Detach and destroy the region of box_attach().
+ * @param venc JPEG encoder channel
+ */
+static void box_detach(int venc)
+{
+    MPP_CHN_S chn = { MOD_ID_VENC, 0, venc };
+
+    AW_MPI_RGN_DetachFromChn(BOX_HANDLE, &chn);
+    AW_MPI_RGN_Destroy(BOX_HANDLE);
 }
 
 /**
@@ -164,7 +324,7 @@ static ERRORTYPE venc_event(void *cookie, MPP_CHN_S *chn, MPP_EVENT_TYPE ev, voi
  * The sub VIPP when the size fits in it, else the main one; VI channel and
  * JPEG encoder exist only during the snapshot.
  */
-int snapshot_jpeg(const char *path, const char *res, int quality, int osd)
+int snapshot_jpeg(const char *path, const char *res, int quality, int osd, int box)
 {
     MPPCallbackInfo cb = { NULL, venc_event };
     VENC_CHN_ATTR_S a;
@@ -173,7 +333,7 @@ int snapshot_jpeg(const char *path, const char *res, int quality, int osd)
     VENC_STREAM_S st;
     VENC_PACK_S pack;
     struct timespec t0;
-    int w, h, s, vipp, chn, ret = -1, have_frame = 0, venc_ok = 0, rgn = 0;
+    int w, h, s, vipp, chn, ret = -1, have_frame = 0, venc_ok = 0, rgn = 0, boxed = 0;
 
     if (!running) return -1;
     if (!res || !*res) res = cfg.resolution;
@@ -224,6 +384,7 @@ int snapshot_jpeg(const char *path, const char *res, int quality, int osd)
     }
     /* OSD: the regions of the stream of the same VIPP (after StartRecvPic, see osd_attach) */
     if (osd) rgn = osd_attach(s, cfg.venc, w, h);
+    if (box >= 0) boxed = box_attach(box, cfg.venc, w, h);
 
     if (AW_MPI_VI_GetFrame(vipp, chn, &f, 2000) != SUCCESS) {
         fprintf(stderr, "snapshot: no frame from vipp %d\n", vipp);
@@ -252,6 +413,7 @@ out_stop:
     AW_MPI_VENC_StopRecvPic(cfg.venc);
     if (have_frame) AW_MPI_VI_ReleaseFrame(vipp, chn, &f);
 out_venc:
+    if (boxed) box_detach(cfg.venc);
     osd_detach(s, cfg.venc, rgn);
     if (venc_ok) {
         AW_MPI_VENC_ResetChn(cfg.venc);
@@ -270,9 +432,11 @@ out:
 /* /ipc_rmm                                                                 */
 
 /**
- * @brief Handle a message of /ipc_rmm: snapshot request (AVD_SNAPSHOT), the others are ignored.
+ * @brief Handle a message of /ipc_rmm: snapshot request (AVD_SNAPSHOT), key frame
+ *        request (AVD_IDR), the others are ignored.
  *
- * Payload: "PATH\0" (absolute path) optionally followed by "RES[,OPTION...]\0".
+ * Payload: "PATH\0" (absolute path) optionally followed by "RES[,OPTION...]\0";
+ * options: quality 1..99, osd, noosd, box=motion|person|animal|vehicle.
  *
  * @param m message (16 byte header and payload)
  * @param n size of the message
@@ -283,12 +447,16 @@ static void handle(const uint8_t *m, int n)
     uint32_t len;
     char path[PATH_MAX], opt[64] = "", *tok, *sp;
     const char *p, *end;
-    int quality = 0, osd = -1;
+    int quality = 0, osd = -1, box = -1, k;
 
     if (n < MSG_HDR) return;
     op = m[8] | (m[9] << 8);
     len = m[12] | (m[13] << 8) | (m[14] << 16) | ((uint32_t) m[15] << 24);
     DBG("snapshot: /ipc_rmm message 0x%04x from 0x%x, %d bytes\n", op, m[4] | (m[5] << 8), n);
+    if (op == AVD_IDR) {
+        if (cfg.idr) cfg.idr(n > MSG_HDR ? m[MSG_HDR] : 0);
+        return;
+    }
     if (op != AVD_SNAPSHOT) return;
 
     /* payload: the header length is not always reliable, the message size is */
@@ -313,11 +481,15 @@ static void handle(const uint8_t *m, int n)
             for (tok = strtok_r(tok, ",", &sp); tok; tok = strtok_r(NULL, ",", &sp)) {
                 if (!strcmp(tok, "osd")) osd = 1;
                 else if (!strcmp(tok, "noosd")) osd = 0;
+                else if (!strncmp(tok, "box=", 4)) {
+                    for (k = 0; k < BOX_KINDS; k++)
+                        if (!strcmp(tok + 4, box_names[k])) box = k;
+                }
                 else if (atoi(tok) > 0) quality = atoi(tok);
             }
         }
     }
-    snapshot_jpeg(path, opt, quality, osd);
+    snapshot_jpeg(path, opt, quality, osd, box);
 }
 
 /**
