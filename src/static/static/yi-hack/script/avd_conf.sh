@@ -27,8 +27,7 @@
 # ("" = no preset), set ptz_presets changes the names.
 #
 # Usage:
-#   avd_conf.sh sync        boot, reset.sh: the defaults (system_defaults.json:
-#                           first start, new yi-hack options) missing in
+#   avd_conf.sh sync        boot, reset.sh: the defaults missing in
 #                           system.json added, hostname written
 #   avd_conf.sh gen         write etc/hostname
 #   avd_conf.sh page PAGE   the keys of PAGE (settings_keys.json) as a JSON object
