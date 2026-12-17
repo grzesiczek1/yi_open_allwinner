@@ -4,7 +4,30 @@
         <hr class="tiny-margin"/>
 
         <div class="row">
-            <p>Here you can see all the motion events detected.</p>
+            <p>Here you can see all the recorded events.</p>
+        </div>
+        <div class="row" style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 10px;">
+            <label for="event-filter" style="margin-bottom: 0;">Show</label>
+            <div class="standard-select" style="width: 12em;">
+                <select id="event-filter">
+                    <option value="">All events</option>
+                    <option value="MD">Motion</option>
+                    <option value="SD">Sound</option>
+                    <option value="BD">Baby crying</option>
+                    <option value="PD">Person</option>
+                    <option value="AD">Animal</option>
+                    <option value="VD">Vehicle</option>
+                    <option value="CR">Continuous</option>
+                </select>
+            </div>
+            <!-- colours of the boxes on the JPEGs of the events (snapshot.c of avd) -->
+            <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin-left: 10px;">
+                <span>Boxes:</span>
+                <span><span style="display: inline-block; width: 12px; height: 12px; border: 3px solid #ff0000; vertical-align: middle; margin-right: 4px;"></span>Person</span>
+                <span><span style="display: inline-block; width: 12px; height: 12px; border: 3px solid #00e000; vertical-align: middle; margin-right: 4px;"></span>Animal</span>
+                <span><span style="display: inline-block; width: 12px; height: 12px; border: 3px solid #00d8ff; vertical-align: middle; margin-right: 4px;"></span>Vehicle</span>
+                <span><span style="display: inline-block; width: 12px; height: 12px; border: 3px solid #f0d000; vertical-align: middle; margin-right: 4px;"></span>Motion</span>
+            </div>
         </div>
         <video id="video" style="display: none; width: 100%" controls autoplay></video>
 

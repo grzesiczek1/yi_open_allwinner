@@ -70,31 +70,53 @@ printf "\"%s\":\"%s\",\\n" "error" "false"
 printf "\"date\":\"${DIRL:0:4}-${DIRL:5:2}-${DIRL:8:2}\",\n"
 printf "\"records\":[\n"
 
-COUNT=`ls -r /tmp/sd/record/$DIR | grep mp4 -c`
+# names (record): 2 letters of the event (MD, PD...; none in older files) and
+# mmMssSdd.mp4; newest first, sorted by the time, not by the letters
+FILES=$(ls /tmp/sd/record/$DIR | awk '{ k = $0; sub(/^[A-Z][A-Z]/, "", k) }
+    k ~ /^[0-9][0-9]M[0-9][0-9]S[0-9][0-9]\.mp4$/ { print k " " $0 }' | sort -r | cut -d ' ' -f 2)
+COUNT=$(echo "$FILES" | grep -c mp4)
 IDX=1
-for f in `ls -r /tmp/sd/record/$DIR | grep mp4`; do
-    if [ ${#f} == 12 ] || [ ${#f} == 14 ]; then
-        base_name=$(fbasename "$f")
-        if [ -f /tmp/sd/record/$DIR/$base_name.jpg ] && [ -s /tmp/sd/record/$DIR/$base_name.jpg ]; then
-            thumbbasename="$base_name.jpg"
-        else
-            thumbbasename=""
-        fi
-        printf "{\n"
-        if [ ${#f} == 14 ]; then
-            printf "\"%s\":\"%s\",\n" "time" "Time: ${DIRL:11:2}:${f:2:2}"
-        else
-            printf "\"%s\":\"%s\",\n" "time" "Time: ${DIRL:11:2}:${f:0:2}:${f:3:2}<br/>Duration: ${f:6:2} s"
-        fi
-        printf "\"%s\":\"%s\",\n" "filename" "$f"
-        printf "\"%s\":\"%s\"\n" "thumbfilename" "$thumbbasename"
-        if [ "$IDX" == "$COUNT" ]; then
-            printf "}\n"
-        else
-            printf "},\n"
-        fi
-        IDX=$(($IDX+1))
+for f in $FILES; do
+    base_name=$(fbasename "$f")
+    if [ -f /tmp/sd/record/$DIR/$base_name.jpg ] && [ -s /tmp/sd/record/$DIR/$base_name.jpg ]; then
+        thumbbasename="$base_name.jpg"
+    else
+        thumbbasename=""
     fi
+    EV=""
+    CODE=""
+    t="$f"
+    if [ ${#f} == 14 ]; then
+        CODE="${f:0:2}"
+        # 1st letter: the event; 2nd: D first file of the event, C the next
+        # ones (split at the minutes); CR mode always
+        case "${f:0:1}" in
+            M) EV="Motion" ;;
+            P) EV="Person" ;;
+            A) EV="Animal" ;;
+            V) EV="Vehicle" ;;
+            S) EV="Sound" ;;
+            B) EV="Baby crying" ;;
+            C) EV="Continuous" ;;
+            *) EV="${f:0:2}" ;;
+        esac
+        if [ "${f:1:1}" == "C" ] && [ "${f:0:1}" != "C" ]; then
+            EV="$EV continuation"
+        fi
+        EV="<br/>Event: $EV"
+        t="${f:2}"
+    fi
+    printf "{\n"
+    printf "\"%s\":\"%s\",\n" "time" "Time: ${DIRL:11:2}:${t:0:2}:${t:3:2}<br/>Duration: ${t:6:2} s$EV"
+    printf "\"%s\":\"%s\",\n" "filename" "$f"
+    printf "\"%s\":\"%s\",\n" "event" "$CODE"
+    printf "\"%s\":\"%s\"\n" "thumbfilename" "$thumbbasename"
+    if [ "$IDX" == "$COUNT" ]; then
+        printf "}\n"
+    else
+        printf "},\n"
+    fi
+    IDX=$(($IDX+1))
 done
 
 printf "]}\n"
