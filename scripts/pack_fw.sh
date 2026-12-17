@@ -142,7 +142,7 @@ echo "done!"
 
 # adding defaults
 echo -n ">>> Adding defaults... "
-(cd $TMP_DIR/yi-hack/etc/ && tar jcvf $TMP_DIR/yi-hack/etc/defaults.tar.bz2 *.json > /dev/null 2>&1)
+(cd $TMP_DIR/yi-hack/etc/ && tar jcvf $TMP_DIR/yi-hack/etc/defaults.tar.bz2 settings_keys.json system_defaults.json > /dev/null 2>&1)
 echo "done!"
 
 # insert the version file
