@@ -18,10 +18,10 @@
  * @file ai.c
  * @brief Detection of people, animals and vehicles on the NPU.
  *
- * The network is "pav_320x192" (kernel/work/npu/train: YOLOX width 0.25, 3 classes,
- * 320x192, trained on COCO), compiled to int8 for the NVDLA of the V831 by the
- * y623-mainline https://github.com/k0tletki/y623-mainline compiler and run by
- * the runtime in npu/ through /dev/npu (kernel module sun8i_npu_bsp).
+ * The network is "pav_320x192" (YOLOX width 0.25, 3 classes, 320x192, trained
+ * on COCO), compiled to int8 for the NVDLA of the V831 by the y623-mainline
+ * compiler https://github.com/k0tletki/y623-mainline and run by the runtime
+ * in npu/ through /dev/npu (kernel module sun8i_npu_bsp).
  */
 
 #include <errno.h>
@@ -60,7 +60,18 @@
 #define AI_NICE     10                  /**< priority of the thread */
 #define MAX_FAIL    10                  /**< NPU failures in a row before giving up */
 #define PAD         114                 /**< letterbox gray, as in the training */
-#define MAX_CAND    64                  /**< objects per class before the NMS */
+#define MAX_CAND    128                 /**< objects per class before the NMS */
+#define MAX_OBJ     32                  /**< objects per class after the NMS */
+#define TRACK_CLS   2                   /**< class whose still objects don't count: vehicles (parked cars) */
+#define MAX_TRACK   48                  /**< tracked vehicles */
+#define NEAR        1.0f                /**< centre within this x width and height of the last box of a vehicle: the same one */
+#define MOVED       0.4f                /**< centre moved more than this x width (or height) from a place: it moved */
+#define MAX_RATIO   2.5f                /**< sizes within this factor: can be the same vehicle */
+#define STATIC_MS   30000               /**< in the same place this long: still (parked), it doesn't count */
+#define LOST_MS     30000               /**< a moving vehicle not seen this long is forgotten (parked cars are
+                                             detected on and off: forgotten sooner, they would come back as new) */
+#define STATIC_LOST_MS 300000           /**< a still one (it may be hidden by the traffic, or missed in the dark) */
+#define WARMUP_MS   2000                /**< the vehicles seen in the first analyses are still: already there */
 #define NMS_IOU     0.45f               /**< NMS: boxes overlapping more than this are the same object */
 #define MAX_IN_W    640                 /**< widest network input handled */
 #define AI_DEBUG_INPUT "/tmp/ai_input.rgb"  /**< debug.log: one input of the network, for checks on the PC */
@@ -108,6 +119,14 @@ struct cand {
 };
 static struct cand cand[NCLS][MAX_CAND];    /**< objects above #SCORE_MIN of the last analysis, by class */
 static int ncand[NCLS];
+
+/** @brief A tracked vehicle: last box, where it appeared, place and time where it stopped, last seen. */
+static struct track {
+    struct cand b, origin, anchor;
+    long long anchor_t, last_seen;
+    int moved, still, used;
+} trk[MAX_TRACK];
+static long long trk_t0;            /**< time of the first analysis (warm-up), 0 = none yet */
 static int8_t *hbuf[NHEAD];         /**< cached copy of the heads (the arena is uncached) */
 
 /**
@@ -347,23 +366,19 @@ static float iou(const struct cand *a, const struct cand *b)
 }
 
 /**
- * @brief Boxes of a class to snapshot.c: NMS of #cand (best first, a box
- *        overlapping a kept one more than #NMS_IOU is the same object), in
- *        thousandths of the frame (the letterbox is top-left).
- * @param k class
+ * @brief NMS of the objects of a class in #cand: best first, a box overlapping
+ *        a kept one more than #NMS_IOU is the same object.
+ * @param k   class
+ * @param idx receives the indexes in cand[k] of the objects kept, best first
+ * @param max size of idx
+ * @return number of objects
  */
-static void send_boxes(int k)
+static int nms(int k, int *idx, int max)
 {
-    struct snap_box out[BOX_MAX];
-    float sx, sy, r;
     int used[MAX_CAND], i, j, best, n = 0;
 
-    /* the frame fills the input from the top-left corner, scaled by r */
-    r = fminf((float) net_hd[10] / cfg.width, (float) net_hd[11] / cfg.height);
-    sx = 1000.0f / (cfg.width * r);
-    sy = 1000.0f / (cfg.height * r);
     memset(used, 0, sizeof(used));
-    while (n < BOX_MAX) {
+    while (n < max) {
         best = -1;
         for (i = 0; i < ncand[k]; i++)
             if (!used[i] && (best < 0 || cand[k][i].score > cand[k][best].score)) best = i;
@@ -371,11 +386,176 @@ static void send_boxes(int k)
         used[best] = 1;
         for (j = 0; j < ncand[k]; j++)
             if (!used[j] && iou(&cand[k][best], &cand[k][j]) > NMS_IOU) used[j] = 1;
-        out[n].x0 = (short) fmaxf(0, fminf(1000, cand[k][best].x0 * sx));
-        out[n].y0 = (short) fmaxf(0, fminf(1000, cand[k][best].y0 * sy));
-        out[n].x1 = (short) fmaxf(0, fminf(1000, cand[k][best].x1 * sx));
-        out[n].y1 = (short) fmaxf(0, fminf(1000, cand[k][best].y1 * sy));
-        n++;
+        idx[n++] = best;
+    }
+    return n;
+}
+
+/**
+ * @brief Two boxes with the centres within f x the width and height (the
+ *        larger of the two) and sizes within #MAX_RATIO.
+ * @param d box
+ * @param a box
+ * @param f fraction of the size
+ * @return 1 if near
+ */
+static int near(const struct cand *d, const struct cand *a, float f)
+{
+    float aw = a->x1 - a->x0, ah = a->y1 - a->y0, dw = d->x1 - d->x0, dh = d->y1 - d->y0;
+
+    if (aw <= 0 || ah <= 0 || dw <= 0 || dh <= 0) return 0;
+    return fabsf((d->x0 + d->x1) - (a->x0 + a->x1)) / 2 <= f * fmaxf(aw, dw) &&
+           fabsf((d->y0 + d->y1) - (a->y0 + a->y1)) / 2 <= f * fmaxf(ah, dh) &&
+           dw <= MAX_RATIO * aw && aw <= MAX_RATIO * dw && dh <= MAX_RATIO * ah && ah <= MAX_RATIO * dh;
+}
+
+/**
+ * @brief Distance of the centres of two boxes, in widths and heights of the first.
+ * @param d box
+ * @param a box
+ * @return distance
+ */
+static float dist(const struct cand *d, const struct cand *a)
+{
+    float dx = ((d->x0 + d->x1) - (a->x0 + a->x1)) / 2 / (a->x1 - a->x0);
+    float dy = ((d->y0 + d->y1) - (a->y0 + a->y1)) / 2 / (a->y1 - a->y0);
+
+    return dx * dx + dy * dy;
+}
+
+/**
+ * @brief Is a box in the place where a vehicle stopped?
+ *
+ * The centre within #MOVED x the width and height (the larger of the two
+ * boxes), and the sizes within #MAX_RATIO. Not IoU: the vehicles are small at 320x180 (a parked car
+ * 25x12 pixels) and their boxes move by 2-3 pixels from analysis to analysis,
+ * enough to drop the IoU of a still car below any useful threshold.
+ *
+ * @param d box
+ * @param a place
+ * @return 1 if in the same place
+ */
+static int same_place(const struct cand *d, const struct cand *a)
+{
+    return near(d, a, MOVED);
+}
+
+/**
+ * @brief Vehicles: match the objects of the analysis with the tracked ones and
+ *        keep only the ones that appeared or move.
+ *
+ * Every object, best first, goes to the still vehicle in whose place it is
+ * (same_place()), else to the nearest vehicle not still whose last box is near
+ * (near() with #NEAR: a car moves a lot in 0.2 s), else it is a new vehicle.
+ * Still first: a car passing near a parked one would take the box of the
+ * parked one, which would then count as moving. A vehicle out
+ * of the place where it appeared has moved, and counts until it is still; out
+ * of the place where it stopped it stops again where it is now; in the same
+ * place for #STATIC_MS it is still. Vehicles not seen for #LOST_MS
+ * (#STATIC_LOST_MS if still) are forgotten.
+ *
+ * @param k   class (#TRACK_CLS)
+ * @param t   time of the analysis (ms)
+ * @param idx objects (indexes in cand[k]); the moving ones are left at the start
+ * @param n   number of objects
+ * @return number of objects that moved
+ */
+static int track(int k, long long t, int *idx, int n)
+{
+    int matched[MAX_TRACK], i, j, best, nm = 0;
+    float v, bv;
+
+    if (!trk_t0) trk_t0 = t;
+    memset(matched, 0, sizeof(matched));
+    for (i = 0; i < n; i++) {
+        const struct cand *d = &cand[k][idx[i]];
+        struct track *r;
+
+        /* a still vehicle in its place first: a moving one passing near would take its box */
+        best = -1;
+        bv = -1;
+        for (j = 0; j < MAX_TRACK; j++) {
+            if (!trk[j].used || !trk[j].still || matched[j] || !same_place(d, &trk[j].anchor)) continue;
+            if ((v = iou(d, &trk[j].anchor)) > bv) {
+                bv = v;
+                best = j;
+            }
+        }
+        if (best < 0) {
+            bv = 1e9f;
+            for (j = 0; j < MAX_TRACK; j++) {
+                if (!trk[j].used || trk[j].still || matched[j] || !near(d, &trk[j].b, NEAR)) continue;
+                if ((v = dist(d, &trk[j].b)) < bv) {
+                    bv = v;
+                    best = j;
+                }
+            }
+        }
+        if (best < 0) {                         /* new: a free entry, else the one not seen for longest */
+            for (j = 0; j < MAX_TRACK && trk[j].used; j++) ;
+            if (j == MAX_TRACK) {               /* MAX_OBJ < MAX_TRACK: an unmatched one exists */
+                for (best = -1, j = 0; j < MAX_TRACK; j++)
+                    if (!matched[j] && (best < 0 || trk[j].last_seen < trk[best].last_seen)) best = j;
+                j = best;
+            }
+            best = j;
+            trk[best].used = 1;
+            trk[best].origin = *d;
+            trk[best].moved = 0;
+            trk[best].anchor = *d;
+            trk[best].anchor_t = t;
+            trk[best].still = t - trk_t0 < WARMUP_MS;
+            if (cfg.debug) printf("ai: %s %d new at %.0f,%.0f %.0fx%.0f%s\n", cls_name[k], best, (d->x0 + d->x1) / 2,
+                                  (d->y0 + d->y1) / 2, d->x1 - d->x0, d->y1 - d->y0, trk[best].still ? " (still)" : "");
+        }
+        r = &trk[best];
+        matched[best] = 1;
+        r->b = *d;
+        r->last_seen = t;
+        if (!r->still && !same_place(d, &r->anchor)) {         /* it moves */
+            r->anchor = *d;
+            r->anchor_t = t;
+        }
+        if (!r->still && !r->moved && !same_place(d, &r->origin)) {
+            r->moved = 1;
+            if (cfg.debug) printf("ai: %s %d moving at %.0f,%.0f\n", cls_name[k], best, (d->x0 + d->x1) / 2, (d->y0 + d->y1) / 2);
+        }
+        if (!r->still && t - r->anchor_t >= STATIC_MS) {
+            r->still = 1;
+            if (cfg.debug) printf("ai: %s %d still at %.0f,%.0f\n", cls_name[k], best, (d->x0 + d->x1) / 2, (d->y0 + d->y1) / 2);
+        }
+        if (!r->still && r->moved) idx[nm++] = idx[i];
+    }
+    for (j = 0; j < MAX_TRACK; j++)
+        if (trk[j].used && !matched[j] && t - trk[j].last_seen > (trk[j].still ? STATIC_LOST_MS : LOST_MS))
+            trk[j].used = 0;
+    return nm;
+}
+
+/**
+ * @brief Boxes of a class to snapshot.c, in thousandths of the frame (the
+ *        letterbox is top-left).
+ * @param k   class
+ * @param idx objects (indexes in cand[k]), best first
+ * @param n   number of objects (at most #BOX_MAX are sent)
+ */
+static void send_boxes(int k, const int *idx, int n)
+{
+    struct snap_box out[BOX_MAX];
+    float sx, sy, r;
+    int i;
+
+    if (n > BOX_MAX) n = BOX_MAX;
+    /* the frame fills the input from the top-left corner, scaled by r */
+    r = fminf((float) net_hd[10] / cfg.width, (float) net_hd[11] / cfg.height);
+    sx = 1000.0f / (cfg.width * r);
+    sy = 1000.0f / (cfg.height * r);
+    for (i = 0; i < n; i++) {
+        const struct cand *c = &cand[k][idx[i]];
+        out[i].x0 = (short) fmaxf(0, fminf(1000, c->x0 * sx));
+        out[i].y0 = (short) fmaxf(0, fminf(1000, c->y0 * sy));
+        out[i].x1 = (short) fmaxf(0, fminf(1000, c->x1 * sx));
+        out[i].y1 = (short) fmaxf(0, fminf(1000, c->y1 * sy));
     }
     snapshot_boxes(BOX_PERSON + k, out, n);
 }
@@ -430,14 +610,17 @@ static void decode(void)
  */
 static void events(long long t)
 {
-    int k;
+    int idx[MAX_OBJ], n, k;
 
     for (k = 0; k < NCLS; k++) {
         if (!enabled[k]) continue;
+        n = cls[k].count ? nms(k, idx, MAX_OBJ) : 0;
+        if (k == TRACK_CLS) n = track(k, t, idx, n);    /* parked cars don't count */
+        cls[k].count = n;
         cls[k].streak = cls[k].count ? cls[k].streak + 1 : 0;
         if (cls[k].count) {
             cls[k].last_seen = t;
-            send_boxes(k);
+            send_boxes(k, idx, n);
         }
         if (!cls[k].present && cls[k].streak >= HITS) {
             cls[k].present = 1;
@@ -549,7 +732,7 @@ int ai_start(const struct ai_cfg *c)
     int i, q;
 
     cfg = *c;
-    enabled[0] = cfg.human;
+    enabled[0] = cfg.person;
     enabled[1] = cfg.animal;
     enabled[2] = cfg.vehicle;
     if (cfg.face) fprintf(stderr, "ai: face detection is not available\n");

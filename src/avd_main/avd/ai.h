@@ -19,7 +19,7 @@
  * @brief Detection of people, animals and vehicles on the NPU.
  *
  * Frames of the sub stream, a network compiled for the V831 NPU (YOLOX model,
- * 3 classes); events sent to the ipc queue (body 0x7006, vehicle 0x7007,
+ * 3 classes); events sent to the ipc queue (person 0x7006, vehicle 0x7007,
  * animal 0x7008), read by mqttv4 and ipc2file (ONVIF).
  * Enabled by detect.ai.person / animal / vehicle (written by dispatcher
  * from the Yi messages), detect.ai.fps frames analysed per second.
@@ -31,13 +31,13 @@
 /** @brief Directory of the network and of the NPU kernel module. */
 #define AI_DIR      "/tmp/sd/yi-hack/lib/modules/npu"
 /** @brief Network. */
-#define AI_MODEL    AI_DIR "/pav_320x192.nnp"   /* human, animal, vehicle; input 320x192 */
+#define AI_MODEL    AI_DIR "/pav_320x192.nnp"   /* person, animal, vehicle; input 320x192 */
 /** @brief NPU kernel module, loaded if /dev/npu is missing. */
 #define AI_MODULE   AI_DIR "/sun8i_npu_bsp.ko"
 
 /** @brief AI detection configuration. */
 struct ai_cfg {
-    int human;          /**< people */
+    int person;         /**< people */
     int animal;         /**< animals */
     int vehicle;        /**< vehicles */
     int face;           /**< face detection: not available (key of dispatcher) */

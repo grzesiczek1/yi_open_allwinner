@@ -606,7 +606,7 @@ static const struct cfg_item cfg_items[] = {
     { "detect.motion.hold", CFG_INT, &md.hold, 1, 600, NULL, "seconds without motion before the stop event" },
     { "detect.tracking.enable", CFG_BOOL, &md.track.enable, 0, 0, NULL, "PTZ: turn the camera towards the motion (needs detect.motion.enable)" },
     { "detect.tracking.return", CFG_INT, &md.track.ret, 0, 3600, NULL, "PTZ: seconds without motion before going back, 0 = stay" },
-    { "detect.ai.person", CFG_BOOL, &ai.human, 0, 0, NULL, "", 1 },
+    { "detect.ai.person", CFG_BOOL, &ai.person, 0, 0, NULL, "", 1 },
     { "detect.ai.animal", CFG_BOOL, &ai.animal, 0, 0, NULL, "", 1 },
     { "detect.ai.vehicle", CFG_BOOL, &ai.vehicle, 0, 0, NULL, "", 1 },
     { "detect.ai.face", CFG_BOOL, &ai.face, 0, 0, NULL, "", 1 },
@@ -977,7 +977,7 @@ int main(int argc, char **argv)
             goto out_sys;
         }
     }
-    if (ai.human || ai.animal || ai.vehicle) {
+    if (ai.person || ai.animal || ai.vehicle) {
         ai_vipp = vipp_start(&ai_vs) == 0;
         if (!ai_vipp) fprintf(stderr, "avd: AI vipp %d start failed, the AI uses the sub stream\n", ai_vs.vipp);
     }
