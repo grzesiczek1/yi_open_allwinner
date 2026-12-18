@@ -1,4 +1,4 @@
-yi_cam_firmware is a custom firmware (completely open source) for the Allwinner-based Yi Camera platform (V831 SoC, sun8iw19p1), derived from [yi-hack-Allwinner-v2](https://github.com/roleoroleo/yi-hack-Allwinner-v2).
+yi_open_allwinner is a custom firmware (completely open source) for the Allwinner-based Yi Camera platform (V831 SoC, sun8iw19p1), derived from [yi-hack-Allwinner-v2](https://github.com/roleoroleo/yi-hack-Allwinner-v2).
 
 This version replaces the Yi applications. The stock programs are no longer started: video, audio, detection, recording and the speaker are handled by new open source programs, and all the settings are in a single file, `yi-hack/etc/system.json`. There is no Yi cloud and the Yi app can't be used: the camera is managed through the web interface, RTSP, ONVIF and MQTT.
 
@@ -36,7 +36,7 @@ Anyway, the hack procedure will create a backup for you.
 The Yi app is not used: the camera doesn't need to be paired. The Wi-Fi credentials are read from the flash, where the Yi app wrote them; if the camera was never paired, set them with step 4.
 
 1. Format an SD Card as FAT32. It's recommended to format the card in the camera using the camera's native format function. If the card is already formatted, remove all the files.
-2. Download the latest release from the [Releases page](https://github.com/roleoroleo/yi_cam_firmware/releases).
+2. Download the latest release from the [Releases page](https://github.com/roleoroleo/yi_open_allwinner/releases).
 3. Extract the contents of the archive to the root of your SD card. Your card should appear with this structure:
 ```
 |-- Factory/
@@ -52,7 +52,7 @@ The Yi app is not used: the camera doesn't need to be paired. The Wi-Fi credenti
 
 ### Online Update Procedure
 1. Go to the "Maintenance" web page
-2. Check if a new release is available (latest release of https://github.com/roleoroleo/yi_cam_firmware)
+2. Check if a new release is available (latest release of https://github.com/roleoroleo/yi_open_allwinner)
 3. Click "Upgrade Firmware"
 4. Wait for cam reboot
 
@@ -312,7 +312,7 @@ Frigate shows PTZ controls only when its ONVIF connection succeeds and the camer
 If you want to build your own firmware, clone this git and compile using a linux machine. Quick explanation:
 
 1. Download and install the SDK (toolchain in `/opt/yi/toolchain-sunxi-musl`) as described [here](https://github.com/roleoroleo/yi-hack-Allwinner-v2/wiki/Build-your-own-firmware)
-2. Clone this git: `git clone https://github.com/roleoroleo/yi_cam_firmware`
+2. Clone this git: `git clone https://github.com/roleoroleo/yi_open_allwinner`
 3. Init modules: `git submodule update --init`
 4. Compile: `./scripts/compile.sh`
 5. Pack the firmware: `./scripts/pack_fw.all.sh`
