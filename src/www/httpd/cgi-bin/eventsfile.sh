@@ -103,13 +103,15 @@ for f in $FILES; do
         if [ "${f:1:1}" == "C" ] && [ "${f:0:1}" != "C" ]; then
             EV="$EV continuation"
         fi
-        EV="<br/>Event: $EV"
+        EV="$EV"
         t="${f:2}"
     fi
     printf "{\n"
-    printf "\"%s\":\"%s\",\n" "time" "Time: ${DIRL:11:2}:${t:0:2}:${t:3:2}<br/>Duration: ${t:6:2} s$EV"
+    printf "\"%s\":\"%s\",\n" "time" "${DIRL:11:2}:${t:0:2}:${t:3:2}"
+    printf "\"%s\":\"%s\",\n" "duration" "${t:6:2} s"
+    printf "\"%s\":\"%s\",\n" "event" "$EV"
     printf "\"%s\":\"%s\",\n" "filename" "$f"
-    printf "\"%s\":\"%s\",\n" "event" "$CODE"
+    printf "\"%s\":\"%s\",\n" "code" "$CODE"
     printf "\"%s\":\"%s\"\n" "thumbfilename" "$thumbbasename"
     if [ "$IDX" == "$COUNT" ]; then
         printf "}\n"

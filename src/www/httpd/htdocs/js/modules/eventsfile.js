@@ -89,9 +89,11 @@ APP.eventsfile = (function($) {
         html += "<td><b>Play/Delete</b></td></tr>";
         for (var i = 0; i < records.length; i++) {
             var record = records[i];
-            if (filter != "" && record.event.charAt(0) != filter.charAt(0)) continue;
+            if (filter != "" && record.code.charAt(0) != filter.charAt(0)) continue;
             shown++;
-            html += "<tr><td>" + record.time + "</td>";
+            html += "<tr><td>" + "Time: " + record.time + "<br/>" +
+                "Duration: " + record.duration + "<br/>" +
+                "Event: " + record.event + "</td>";
             if (record.thumbfilename != "") {
                 html += "<td><a href=\"record/" + dir + "/" + record.thumbfilename + "\">";
                 html += "<img src=\"record/" + dir + "/" + record.thumbfilename + "\" width=\"100\"></a></td>";
