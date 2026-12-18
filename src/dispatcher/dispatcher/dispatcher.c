@@ -183,12 +183,12 @@ static void handle(const uint8_t *m, int len)
         if (!st.abn_sens) st.abn_sens = 80;
         break;
     case 0x103b: st.abn_sens = (uint8_t) a0; break;
-    case 0x103c: st.human = a0; break;
     case 0x103d: st.face = a0; break;
+    case 0x103c: st.person = a0; break;
     case 0x103f: st.animal = a0; break;
     case 0x1040: st.vehicle = a0; break;
 
-    case 0x7c: case 0x7d: case 0xe6: case 0xed: case 0xf7:      /* motion/human/face events */
+    case 0x7c: case 0x7d: case 0xe6: case 0xed: case 0xf7:      /* motion/face/person events */
     case 0x7006: case 0x7007: case 0x7008:                      /* body, vehicle, animal (avd, NPU) */
     case 0x7106: case 0x7107: case 0x7108:                      /* their end (avd, ours) */
     case 0x6002: case 0x6003: case 0x6004: case 0x6005:         /* baby crying, abnormal sound: start, stop (avd) */

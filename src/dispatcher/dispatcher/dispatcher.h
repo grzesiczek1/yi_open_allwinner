@@ -78,7 +78,7 @@ struct state {
     int32_t rec_always;         /**< 0 on motion, 1 always, 2 off */
     int32_t mirror;             /**< image mirrored (PTZ directions swapped) */
     int32_t motion_area[4];     /**< enable, -, x1 | y1 << 16, x2 | y2 << 16 */
-    int32_t human, face, vehicle, animal;   /**< AI detections */
+    int32_t face, person, animal, vehicle;   /**< AI detections */
     int32_t daynight;           /**< IR: 1 on, 2 off */
     uint8_t motion_sens;        /**< 0 high, 1 medium, 2 low */
     uint8_t abn_sens;           /**< abnormal sound threshold + 10 */

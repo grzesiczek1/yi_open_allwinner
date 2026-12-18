@@ -42,7 +42,7 @@ volatile sig_atomic_t settings_reload_flag;
 static const char *file;
 
 /** @brief Values as in system.json. */
-static int s_power = 1, s_led = 1, s_wled = 3, s_record, s_human, s_face, s_vehicle, s_animal;
+static int s_power = 1, s_led = 1, s_wled = 3, s_record, s_face, s_person, s_animal, s_vehicle;
 /** @brief Motion detection zone "x1,y1,x2,y2", empty = off. */
 static char *s_zone = "";
 /** @brief PTZ position at start "x,y", empty = default. */
@@ -76,10 +76,10 @@ static const struct cfg_item items[] = {
     { "camera.white_led", CFG_INT, &s_wled, 0, 255, NULL, "white LED mode (op 0x9c): 1 = on" },
     { "record.mode", CFG_ENUM, &s_record, 0, 0, record_names, "record: motion (on events), always or off (ipc_cmd -v)", 1 },
     { "detect.zone", CFG_STRING, &s_zone, 0, 0, NULL, "x1,y1,x2,y2 in 1280x720 (ipc_cmd -z), empty = off" },
-    { "detect.ai.person", CFG_BOOL, &s_human, 0, 0, NULL, "AI person detection (ipc_cmd -a)" },
     { "detect.ai.face", CFG_BOOL, &s_face, 0, 0, NULL, "face detection (ipc_cmd -c)" },
-    { "detect.ai.vehicle", CFG_BOOL, &s_vehicle, 0, 0, NULL, "AI vehicle detection (ipc_cmd -E)" },
+    { "detect.ai.person", CFG_BOOL, &s_person, 0, 0, NULL, "AI person detection (ipc_cmd -a)" },
     { "detect.ai.animal", CFG_BOOL, &s_animal, 0, 0, NULL, "AI animal detection (ipc_cmd -N)" },
+    { "detect.ai.vehicle", CFG_BOOL, &s_vehicle, 0, 0, NULL, "AI vehicle detection (ipc_cmd -E)" },
     { "detect.ai.fps", CFG_INT, &s_ai_fps, 1, 30, NULL, "", 1 },   /* avd's, here so that detect.ai is complete */
     { "ptz.position", CFG_STRING, &s_pos, 0, 0, NULL, "x,y in steps: position at start (the last one), empty = default" },
     { "ptz.preset_0", CFG_STRING, &s_preset[0], 0, 0, NULL, "x,y in steps, empty = none" },
@@ -163,10 +163,10 @@ static void to_state(void)
         st.motion_area[2] = (z[0] & 0xffff) | (z[1] << 16);
         st.motion_area[3] = (z[2] & 0xffff) | (z[3] << 16);
     }
-    st.human = s_human;
     st.face = s_face;
-    st.vehicle = s_vehicle;
+    st.person = s_person;
     st.animal = s_animal;
+    st.vehicle = s_vehicle;
     if (!parse_xy(s_pos, &x, &y)) default_pos(&x, &y);
     st.ptz_def_x = x;
     st.ptz_def_y = y;
@@ -214,10 +214,10 @@ static void from_state(void)
     else
         b_zone[0] = 0;
     s_zone = b_zone;
-    s_human = st.human != 0;
     s_face = st.face != 0;
-    s_vehicle = st.vehicle != 0;
+    s_person = st.person != 0;
     s_animal = st.animal != 0;
+    s_vehicle = st.vehicle != 0;
     snprintf(b_pos, VAL_LEN, "%d,%d", st.ptz_def_x, st.ptz_def_y);
     s_pos = b_pos;
     for (i = 0; i < 8; i++) {
@@ -366,7 +366,7 @@ void settings_tick(void)
 
     list[0] = 0;
     for (i = 0; i < n; i++) {
-        if (changed[i].foreign) avd = 1;
+        if (changed[i].foreign || changed[i].var == &s_power) avd = 1;   /* avd: camera.power too */
         if (strlen(list) + strlen(changed[i].path) + 3 < sizeof(list))
             snprintf(list + strlen(list), sizeof(list) - strlen(list), "%s%s", i ? ", " : "", changed[i].path);
     }

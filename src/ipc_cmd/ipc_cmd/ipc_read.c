@@ -82,12 +82,12 @@ static int parse_message(char *msg, ssize_t len)
         printf("IPC_MOTION_START_C\n");
     } else if ((len >= sizeof(IPC_MOTION_STOP) - 1) && (memcmp(msg, IPC_MOTION_STOP, sizeof(IPC_MOTION_STOP) - 1)==0)) {
         printf("IPC_MOTION_STOP\n");
-    } else if ((len >= sizeof(IPC_AI_HUMAN_DETECTION) - 1) && (memcmp(msg, IPC_AI_HUMAN_DETECTION, sizeof(IPC_AI_HUMAN_DETECTION) - 1)==0)) {
-        printf("IPC_AI_HUMAN_DETECTION\n");
-    } else if ((len >= sizeof(IPC_AI_BODY_DETECTION_C) - 1) && (memcmp(msg, IPC_AI_BODY_DETECTION_C, sizeof(IPC_AI_BODY_DETECTION_C) - 1)==0)) {
-        printf("IPC_AI_BODY_DETECTION_C\n");
+    } else if ((len >= sizeof(IPC_AI_PERSON_DETECTION) - 1) && (memcmp(msg, IPC_AI_PERSON_DETECTION, sizeof(IPC_AI_PERSON_DETECTION) - 1)==0)) {
+        printf("IPC_AI_PERSON_DETECTION\n");
     } else if ((len >= sizeof(IPC_AI_VEHICLE_DETECTION_C) - 1) && (memcmp(msg, IPC_AI_VEHICLE_DETECTION_C, sizeof(IPC_AI_VEHICLE_DETECTION_C) - 1)==0)) {
         printf("IPC_AI_VEHICLE_DETECTION_C\n");
+    } else if ((len >= sizeof(IPC_AI_BODY_DETECTION_C) - 1) && (memcmp(msg, IPC_AI_BODY_DETECTION_C, sizeof(IPC_AI_BODY_DETECTION_C) - 1)==0)) {
+        printf("IPC_AI_BODY_DETECTION_C\n");
     } else if ((len >= sizeof(IPC_AI_ANIMAL_DETECTION_C) - 1) && (memcmp(msg, IPC_AI_ANIMAL_DETECTION_C, sizeof(IPC_AI_ANIMAL_DETECTION_C) - 1)==0)) {
         printf("IPC_AI_ANIMAL_DETECTION_C\n");
     } else if ((len >= sizeof(IPC_BABY_CRYING) - 1) && (memcmp(msg, IPC_BABY_CRYING, sizeof(IPC_BABY_CRYING) - 1)==0)) {

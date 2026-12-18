@@ -175,24 +175,24 @@ int parse_message(char *msg, ssize_t len)
         handle_ipc_motion_generic(IPC_MSG_MOTION_STOP);
         return 0;
     }
-    else if((len >= sizeof(IPC_AI_HUMAN_DETECTION) - 1) && (memcmp(msg, IPC_AI_HUMAN_DETECTION, sizeof(IPC_AI_HUMAN_DETECTION) - 1)==0))
-    {
-        handle_ipc_motion_generic(IPC_MSG_AI_HUMAN_DETECTION);
-        return 0;
-    }
     else if((len >= sizeof(IPC_AI_BODY_DETECTION_C) - 1) && (memcmp(msg, IPC_AI_BODY_DETECTION_C, sizeof(IPC_AI_BODY_DETECTION_C) - 1)==0))
     {
-        handle_ipc_motion_generic(IPC_MSG_AI_HUMAN_DETECTION);
+        handle_ipc_motion_generic(IPC_MSG_AI_PERSON_DETECTION);
         return 0;
     }
-    else if((len >= sizeof(IPC_AI_VEHICLE_DETECTION_C) - 1) && (memcmp(msg, IPC_AI_VEHICLE_DETECTION_C, sizeof(IPC_AI_VEHICLE_DETECTION_C) - 1)==0))
+    else if((len >= sizeof(IPC_AI_PERSON_DETECTION) - 1) && (memcmp(msg, IPC_AI_PERSON_DETECTION, sizeof(IPC_AI_PERSON_DETECTION) - 1)==0))
     {
-        handle_ipc_motion_generic(IPC_MSG_AI_VEHICLE_DETECTION);
+        handle_ipc_motion_generic(IPC_MSG_AI_PERSON_DETECTION);
         return 0;
     }
     else if((len >= sizeof(IPC_AI_ANIMAL_DETECTION_C) - 1) && (memcmp(msg, IPC_AI_ANIMAL_DETECTION_C, sizeof(IPC_AI_ANIMAL_DETECTION_C) - 1)==0))
     {
         handle_ipc_motion_generic(IPC_MSG_AI_ANIMAL_DETECTION);
+        return 0;
+    }
+    else if((len >= sizeof(IPC_AI_VEHICLE_DETECTION_C) - 1) && (memcmp(msg, IPC_AI_VEHICLE_DETECTION_C, sizeof(IPC_AI_VEHICLE_DETECTION_C) - 1)==0))
+    {
+        handle_ipc_motion_generic(IPC_MSG_AI_VEHICLE_DETECTION);
         return 0;
     }
     else if((len >= sizeof(IPC_BABY_CRYING) - 1) && (memcmp(msg, IPC_BABY_CRYING, sizeof(IPC_BABY_CRYING) - 1)==0))
@@ -339,16 +339,8 @@ void process_event(int *alarm)
             }
             fclose(fp);
             break;
-        case IPC_MSG_AI_HUMAN_DETECTION:
-            fp = fopen(FILE_AI_HUMAN_DETECTION, "w");
-            if (fp == NULL) {
-                fprintf(stderr, "Couldn't open file\n");
-                return;
-            }
-            fclose(fp);
-            break;
-        case IPC_MSG_AI_VEHICLE_DETECTION:
-            fp = fopen(FILE_AI_VEHICLE_DETECTION, "w");
+        case IPC_MSG_AI_PERSON_DETECTION:
+            fp = fopen(FILE_AI_PERSON_DETECTION, "w");
             if (fp == NULL) {
                 fprintf(stderr, "Couldn't open file\n");
                 return;
@@ -357,6 +349,14 @@ void process_event(int *alarm)
             break;
         case IPC_MSG_AI_ANIMAL_DETECTION:
             fp = fopen(FILE_AI_ANIMAL_DETECTION, "w");
+            if (fp == NULL) {
+                fprintf(stderr, "Couldn't open file\n");
+                return;
+            }
+            fclose(fp);
+            break;
+        case IPC_MSG_AI_VEHICLE_DETECTION:
+            fp = fopen(FILE_AI_VEHICLE_DETECTION, "w");
             if (fp == NULL) {
                 fprintf(stderr, "Couldn't open file\n");
                 return;
@@ -388,14 +388,14 @@ void process_event(int *alarm)
                 case IPC_MSG_MOTION_START:
                     remove(FILE_MOTION_START);
                     break;
-                case IPC_MSG_AI_HUMAN_DETECTION:
-                    remove(FILE_AI_HUMAN_DETECTION);
-                    break;
-                case IPC_MSG_AI_VEHICLE_DETECTION:
-                    remove(FILE_AI_VEHICLE_DETECTION);
+                case IPC_MSG_AI_PERSON_DETECTION:
+                    remove(FILE_AI_PERSON_DETECTION);
                     break;
                 case IPC_MSG_AI_ANIMAL_DETECTION:
                     remove(FILE_AI_ANIMAL_DETECTION);
+                    break;
+                case IPC_MSG_AI_VEHICLE_DETECTION:
+                    remove(FILE_AI_VEHICLE_DETECTION);
                     break;
                 case IPC_MSG_BABY_CRYING:
                     remove(FILE_BABY_CRYING);
@@ -561,9 +561,9 @@ int main(int argc, char **argv)
 
     ipc_set_callback(IPC_MSG_MOTION_START, &callback_motion_generic);
     ipc_set_callback(IPC_MSG_MOTION_STOP, &callback_motion_generic);
-    ipc_set_callback(IPC_MSG_AI_HUMAN_DETECTION, &callback_motion_generic);
-    ipc_set_callback(IPC_MSG_AI_VEHICLE_DETECTION, &callback_motion_generic);
+    ipc_set_callback(IPC_MSG_AI_PERSON_DETECTION, &callback_motion_generic);
     ipc_set_callback(IPC_MSG_AI_ANIMAL_DETECTION, &callback_motion_generic);
+    ipc_set_callback(IPC_MSG_AI_VEHICLE_DETECTION, &callback_motion_generic);
     ipc_set_callback(IPC_MSG_BABY_CRYING, &callback_motion_generic);
     ipc_set_callback(IPC_MSG_SOUND_DETECTION, &callback_motion_generic);
 

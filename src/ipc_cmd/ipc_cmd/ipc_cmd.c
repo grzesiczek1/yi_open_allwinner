@@ -58,7 +58,7 @@ void ipc_stop()
 
 void print_usage(char *progname)
 {
-    fprintf(stderr, "\nUsage: %s [t ON/OFF] [-s SENS] [-l LED] [-v WHEN] [-i IR] [-r ROTATE] [-1] [-a AIHUMANDETECTION] [-E AIVEHICLEDETECTION] [-N AIANIMALDETECTION] [-O AIMOTIONDETECTION] [-c FACEDETECTION] [-o MOTIONTRACKING] [-I MIC] [-b SOUNDDETECTION] [-B BABYCRYING] [-n SOUNDSENSITIVITY] [-z ZONE] [-m MOVE] [-g] [-u] [-j ABS_POSITION] [-J REL_POSITION] [-p NUM] [-P NAME] [-R NUM] [-C MODE] [-f FILE] [-S TIME] [-T] [-d]\n\n", progname);
+    fprintf(stderr, "\nUsage: %s [t ON/OFF] [-s SENS] [-l LED] [-v WHEN] [-i IR] [-r ROTATE] [-1] [-a AIPERSONDETECTION] [-E AIVEHICLEDETECTION] [-N AIANIMALDETECTION] [-O AIMOTIONDETECTION] [-c FACEDETECTION] [-o MOTIONTRACKING] [-I MIC] [-b SOUNDDETECTION] [-B BABYCRYING] [-n SOUNDSENSITIVITY] [-z ZONE] [-m MOVE] [-g] [-u] [-j ABS_POSITION] [-J REL_POSITION] [-p NUM] [-P NAME] [-R NUM] [-C MODE] [-f FILE] [-S TIME] [-T] [-d]\n\n", progname);
     fprintf(stderr, "\t-t ON/OFF, --switch ON/OFF\n");
     fprintf(stderr, "\t\tswitch ON or OFF the cam\n");
     fprintf(stderr, "\t-s SENS, --sensitivity SENS\n");
@@ -71,14 +71,14 @@ void print_usage(char *progname)
     fprintf(stderr, "\t\tset ir led: ON or OFF\n");
     fprintf(stderr, "\t-r ROTATE, --rotate ROTATE\n");
     fprintf(stderr, "\t\tset rotate: ON or OFF\n");
-    fprintf(stderr, "\t-1, --setalertallowstate_human\n");
-    fprintf(stderr, "\t\tset alert allow state to human\n");
-    fprintf(stderr, "\t-a AIHUMANDETECTION, --aihumandetection AIHUMANDETECTION\n");
-    fprintf(stderr, "\t\tset AI Human Detection: ON or OFF\n");
-    fprintf(stderr, "\t-E AIVEHICLEDETECTION, --aivehicledetection AIVEHICLEDETECTION\n");
-    fprintf(stderr, "\t\tset AI Vehicle Detection: ON or OFF\n");
+    fprintf(stderr, "\t-1, --setalertallowstate_person\n");
+    fprintf(stderr, "\t\tset alert allow state to person\n");
+    fprintf(stderr, "\t-a AIPERSONDETECTION, --aipersondetection AIPERSONDETECTION\n");
+    fprintf(stderr, "\t\tset AI Person Detection: ON or OFF\n");
     fprintf(stderr, "\t-N AIANIMALDETECTION, --aianimaldetection AIANIMALDETECTION\n");
     fprintf(stderr, "\t\tset AI Animal Detection: ON or OFF\n");
+    fprintf(stderr, "\t-E AIVEHICLEDETECTION, --aivehicledetection AIVEHICLEDETECTION\n");
+    fprintf(stderr, "\t\tset AI Vehicle Detection: ON or OFF\n");
     fprintf(stderr, "\t-O AIMOTIONDETECTION, --aimotiondetection AIMOTIONDETECTION\n");
     fprintf(stderr, "\t\tset AI Motion Detection: ON or OFF (disable all other AI detections)\n");
     fprintf(stderr, "\t-c FACEDETECTION, --facedetection FACEDETECTION\n");
@@ -140,10 +140,10 @@ int main(int argc, char ** argv)
     int save = NONE;
     int ir = NONE;
     int rotate = NONE;
-    int setalertallowstate_human = NONE;
-    int aihumandetection = NONE;
-    int aivehicledetection = NONE;
+    int setalertallowstate_person = NONE;
+    int aipersondetection = NONE;
     int aianimaldetection = NONE;
+    int aivehicledetection = NONE;
     int aimotiondetection = NONE;
     int facedetection = NONE;
     int motiontracking = NONE;
@@ -188,8 +188,8 @@ int main(int argc, char ** argv)
             {"save",  required_argument, 0, 'v'},
             {"ir",  required_argument, 0, 'i'},
             {"rotate",  required_argument, 0, 'r'},
-            {"setalertallowstate_human",  no_argument, 0, '1'},
-            {"aihumandetection",  required_argument, 0, 'a'},
+            {"setalertallowstate_person",  no_argument, 0, '1'},
+            {"aipersondetection",  required_argument, 0, 'a'},
             {"aivehicledetection",  required_argument, 0, 'E'},
             {"aianimaldetection",  required_argument, 0, 'N'},
             {"aimotiondetection",  required_argument, 0, 'O'},
@@ -299,25 +299,14 @@ int main(int argc, char ** argv)
             break;
 
         case '1':
-            setalertallowstate_human = 1;
+            setalertallowstate_person = 1;
             break;
 
         case 'a':
             if ((strcasecmp("off", optarg) == 0) || (strcasecmp("no", optarg) == 0)) {
-                aihumandetection = AI_HUMAN_DETECTION_OFF;
+                aipersondetection = AI_PERSON_DETECTION_OFF;
             } else if ((strcasecmp("on", optarg) == 0) || (strcasecmp("yes", optarg) == 0)) {
-                aihumandetection = AI_HUMAN_DETECTION_ON;
-            } else {
-                print_usage(argv[0]);
-                exit(EXIT_FAILURE);
-            }
-            break;
-
-        case 'E':
-            if ((strcasecmp("off", optarg) == 0) || (strcasecmp("no", optarg) == 0)) {
-                aivehicledetection = AI_VEHICLE_DETECTION_OFF;
-            } else if ((strcasecmp("on", optarg) == 0) || (strcasecmp("yes", optarg) == 0)) {
-                aivehicledetection = AI_VEHICLE_DETECTION_ON;
+                aipersondetection = AI_PERSON_DETECTION_ON;
             } else {
                 print_usage(argv[0]);
                 exit(EXIT_FAILURE);
@@ -329,6 +318,17 @@ int main(int argc, char ** argv)
                 aianimaldetection = AI_ANIMAL_DETECTION_OFF;
             } else if ((strcasecmp("on", optarg) == 0) || (strcasecmp("yes", optarg) == 0)) {
                 aianimaldetection = AI_ANIMAL_DETECTION_ON;
+            } else {
+                print_usage(argv[0]);
+                exit(EXIT_FAILURE);
+            }
+            break;
+
+        case 'E':
+            if ((strcasecmp("off", optarg) == 0) || (strcasecmp("no", optarg) == 0)) {
+                aivehicledetection = AI_VEHICLE_DETECTION_OFF;
+            } else if ((strcasecmp("on", optarg) == 0) || (strcasecmp("yes", optarg) == 0)) {
+                aivehicledetection = AI_VEHICLE_DETECTION_ON;
             } else {
                 print_usage(argv[0]);
                 exit(EXIT_FAILURE);
@@ -682,26 +682,26 @@ int main(int argc, char ** argv)
         mq_send(ipc_mq, IPC_ROTATE_ON, sizeof(IPC_ROTATE_ON) - 1, 0);
     }
 
-    if (setalertallowstate_human == 1) {
-        mq_send(ipc_mq, IPC_SET_ALERT_ALLOW_STATE_HUMAN, sizeof(IPC_SET_ALERT_ALLOW_STATE_HUMAN) - 1, 0);
+    if (setalertallowstate_person == 1) {
+        mq_send(ipc_mq, IPC_SET_ALERT_ALLOW_STATE_PERSON, sizeof(IPC_SET_ALERT_ALLOW_STATE_PERSON) - 1, 0);
     }
 
-    if (aihumandetection == AI_HUMAN_DETECTION_OFF) {
-        mq_send(ipc_mq, IPC_AI_HUMAN_DETECTION_OFF, sizeof(IPC_AI_HUMAN_DETECTION_OFF) - 1, 0);
-    } else if (aihumandetection == AI_HUMAN_DETECTION_ON) {
-        mq_send(ipc_mq, IPC_AI_HUMAN_DETECTION_ON, sizeof(IPC_AI_HUMAN_DETECTION_ON) - 1, 0);
-    }
-
-    if (aivehicledetection == AI_VEHICLE_DETECTION_OFF) {
-        mq_send(ipc_mq, IPC_AI_VEHICLE_DETECTION_OFF, sizeof(IPC_AI_VEHICLE_DETECTION_OFF) - 1, 0);
-    } else if (aivehicledetection == AI_VEHICLE_DETECTION_ON) {
-        mq_send(ipc_mq, IPC_AI_VEHICLE_DETECTION_ON, sizeof(IPC_AI_VEHICLE_DETECTION_ON) - 1, 0);
+    if (aipersondetection == AI_PERSON_DETECTION_OFF) {
+        mq_send(ipc_mq, IPC_AI_PERSON_DETECTION_OFF, sizeof(IPC_AI_PERSON_DETECTION_OFF) - 1, 0);
+    } else if (aipersondetection == AI_PERSON_DETECTION_ON) {
+        mq_send(ipc_mq, IPC_AI_PERSON_DETECTION_ON, sizeof(IPC_AI_PERSON_DETECTION_ON) - 1, 0);
     }
 
     if (aianimaldetection == AI_ANIMAL_DETECTION_OFF) {
         mq_send(ipc_mq, IPC_AI_ANIMAL_DETECTION_OFF, sizeof(IPC_AI_ANIMAL_DETECTION_OFF) - 1, 0);
     } else if (aianimaldetection == AI_ANIMAL_DETECTION_ON) {
         mq_send(ipc_mq, IPC_AI_ANIMAL_DETECTION_ON, sizeof(IPC_AI_ANIMAL_DETECTION_ON) - 1, 0);
+    }
+
+    if (aivehicledetection == AI_VEHICLE_DETECTION_OFF) {
+        mq_send(ipc_mq, IPC_AI_VEHICLE_DETECTION_OFF, sizeof(IPC_AI_VEHICLE_DETECTION_OFF) - 1, 0);
+    } else if (aivehicledetection == AI_VEHICLE_DETECTION_ON) {
+        mq_send(ipc_mq, IPC_AI_VEHICLE_DETECTION_ON, sizeof(IPC_AI_VEHICLE_DETECTION_ON) - 1, 0);
     }
 
     if (aimotiondetection == AI_MOTION_DETECTION_OFF) {

@@ -36,18 +36,18 @@
 #define IPC_MOTION_START                "\x01\x00\x00\x00\x02\x00\x00\x00\x7c\x00\x7c\x00\x00\x00\x00\x00"
 #define IPC_MOTION_START_C              "\x04\x00\x00\x00\x02\x00\x00\x00\x09\x70\x09\x70\x00\x00\x00\x00"
 #define IPC_MOTION_STOP                 "\x01\x00\x00\x00\x02\x00\x00\x00\x7d\x00\x7d\x00\x00\x00\x00\x00"
-#define IPC_AI_HUMAN_DETECTION          "\x01\x00\x00\x00\x02\x00\x00\x00\xed\x00\xed\x00\x00\x00\x00\x00"
 #define IPC_AI_BODY_DETECTION_C         "\x04\x00\x00\x00\x02\x00\x00\x00\x06\x70\x06\x70\x00\x00\x00\x00"
-#define IPC_AI_VEHICLE_DETECTION_C      "\x04\x00\x00\x00\x02\x00\x00\x00\x07\x70\x07\x70\x00\x00\x00\x00"
+#define IPC_AI_PERSON_DETECTION          "\x01\x00\x00\x00\x02\x00\x00\x00\xed\x00\xed\x00\x00\x00\x00\x00"
 #define IPC_AI_ANIMAL_DETECTION_C       "\x04\x00\x00\x00\x02\x00\x00\x00\x08\x70\x08\x70\x00\x00\x00\x00"
+#define IPC_AI_VEHICLE_DETECTION_C      "\x04\x00\x00\x00\x02\x00\x00\x00\x07\x70\x07\x70\x00\x00\x00\x00"
 #define IPC_BABY_CRYING                 "\x01\x00\x00\x00\x02\x00\x00\x00\x02\x60\x02\x60\x00\x00\x00\x00"
 #define IPC_SOUND_DETECTION             "\x01\x00\x00\x00\x02\x00\x00\x00\x04\x60\x04\x60\x00\x00\x00\x00"
 
 #define PARENT_DIR                      "/tmp/onvif_notify_server"
 #define FILE_MOTION_START               "/tmp/onvif_notify_server/motion_alarm"
-#define FILE_AI_HUMAN_DETECTION         "/tmp/onvif_notify_server/human_detection"
-#define FILE_AI_VEHICLE_DETECTION       "/tmp/onvif_notify_server/vehicle_detection"
+#define FILE_AI_PERSON_DETECTION         "/tmp/onvif_notify_server/person_detection"
 #define FILE_AI_ANIMAL_DETECTION        "/tmp/onvif_notify_server/animal_detection"
+#define FILE_AI_VEHICLE_DETECTION       "/tmp/onvif_notify_server/vehicle_detection"
 #define FILE_BABY_CRYING                "/tmp/onvif_notify_server/baby_crying"
 #define FILE_SOUND_DETECTION            "/tmp/onvif_notify_server/sound_detection"
 
@@ -57,9 +57,9 @@ typedef enum
     IPC_MSG_MOTION_START,
     IPC_MSG_MOTION_START_C,
     IPC_MSG_MOTION_STOP,
-    IPC_MSG_AI_HUMAN_DETECTION,
-    IPC_MSG_AI_VEHICLE_DETECTION,
+    IPC_MSG_AI_PERSON_DETECTION,
     IPC_MSG_AI_ANIMAL_DETECTION,
+    IPC_MSG_AI_VEHICLE_DETECTION,
     IPC_MSG_BABY_CRYING,
     IPC_MSG_SOUND_DETECTION,
     IPC_MSG_COMMAND,
