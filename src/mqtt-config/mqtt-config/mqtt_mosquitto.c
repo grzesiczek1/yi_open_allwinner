@@ -73,6 +73,13 @@ int init_mosquitto_instance()
     return 0;
 }
 
+int mqtt_publish(const char *topic, const char *payload, int retain)
+{
+    if (mosq == NULL)
+        return -1;
+    return mosquitto_publish(mosq, NULL, topic, strlen(payload), payload, 0, retain) == MOSQ_ERR_SUCCESS ? 0 : -1;
+}
+
 void mqtt_loop(void)
 {
     if(mosq!=NULL)

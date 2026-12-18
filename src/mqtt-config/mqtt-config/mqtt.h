@@ -60,6 +60,17 @@ void disconnect_callback(struct mosquitto *mosq, void *obj, int result);
 void message_callback(struct mosquitto *mosq, void *obj, const struct mosquitto_message *message);
 #endif
 /**
+ * @brief Publishes a message (QoS 0) on the open connection.
+ *
+ * Safe from the message handler: with wolfMQTT the message is queued and sent
+ * by mqtt_loop() as soon as the handler returns.
+ * @param topic the topic
+ * @param payload the payload, 0 terminated
+ * @param retain 1: retained message
+ * @return 0 if sent or queued, -1 otherwise
+ */
+int mqtt_publish(const char *topic, const char *payload, int retain);
+/**
  * @brief Reconnects if the connection is down (mosquitto; nothing with wolfMQTT).
  */
 void mqtt_check_connection();

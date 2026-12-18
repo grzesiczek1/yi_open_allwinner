@@ -26,6 +26,16 @@ static int mqtt_message_cb(MqttClient *client, MqttMessage *msg,
 
 static time_t last_ping = 0;    /**< time of the last ping */
 
+#define PUB_QUEUE 8     /**< messages waiting to be published */
+/** A message waiting to be published (mqtt_publish()) */
+struct pub_msg {
+    char *topic;        /**< topic */
+    char *payload;      /**< payload, 0 terminated */
+    int retain;         /**< 1: retained */
+};
+static struct pub_msg pub_queue[PUB_QUEUE];     /**< the queue */
+static int pub_count = 0;                       /**< messages in the queue */
+
 extern int debug;
 extern volatile sig_atomic_t run;
 
@@ -228,6 +238,67 @@ static int init_wolf_instance()
     return 0;
 }
 
+/**
+ * @brief Queues a message: the message handler runs inside
+ *        MqttClient_WaitMessage(), so the message is sent by mqtt_loop() when
+ *        it returns (publish_queued()).
+ */
+int mqtt_publish(const char *topic, const char *payload, int retain)
+{
+    struct pub_msg *m;
+
+    if (pub_count >= PUB_QUEUE) {
+        fprintf(stderr, "Publish queue full, %s not sent\n", topic);
+        return -1;
+    }
+    /* topic and payload in one packet (2 bytes of topic length, up to 5 of header) */
+    if (strlen(topic) + strlen(payload) + 8 > MQTT_MAX_PACKET_SZ) {
+        fprintf(stderr, "Message too long, %s not sent\n", topic);
+        return -1;
+    }
+    m = &pub_queue[pub_count];
+    m->topic = strdup(topic);
+    m->payload = strdup(payload);
+    if (m->topic == NULL || m->payload == NULL) {
+        free(m->topic);
+        free(m->payload);
+        return -1;
+    }
+    m->retain = retain;
+    pub_count++;
+    return 0;
+}
+
+/**
+ * @brief Sends the queued messages (QoS 0: no acknowledgement to wait for),
+ *        and empties the queue; nothing is sent while disconnected.
+ */
+static void publish_queued(void)
+{
+    MqttPublish pub;
+    int i, rc;
+
+    for (i = 0; i < pub_count; i++) {
+        if (conn_state == CONN_CONNECTED) {
+            memset(&pub, 0, sizeof(pub));
+            pub.retain = pub_queue[i].retain;
+            pub.qos = MQTT_QOS_0;
+            pub.topic_name = pub_queue[i].topic;
+            pub.buffer = (byte *) pub_queue[i].payload;
+            pub.total_len = strlen(pub_queue[i].payload);
+            rc = MqttClient_Publish(&wolf_client, &pub);
+            if (rc != MQTT_CODE_SUCCESS)
+                fprintf(stderr, "MQTT publish error on %s: %s (%d)\n", pub_queue[i].topic,
+                        MqttClient_ReturnCodeToString(rc), rc);
+            else if (debug)
+                printf("Published %s = %s\n", pub_queue[i].topic, pub_queue[i].payload);
+        }
+        free(pub_queue[i].topic);
+        free(pub_queue[i].payload);
+    }
+    pub_count = 0;
+}
+
 void mqtt_loop(void) {
     int rc;
     //int counter = 0;
@@ -261,6 +332,9 @@ void mqtt_loop(void) {
             return;
         }
     }
+
+    // State published by the commands just handled
+    publish_queued();
 
     // Periodic ping
     int ping_interval = mqtt_conf->keepalive / 2;
