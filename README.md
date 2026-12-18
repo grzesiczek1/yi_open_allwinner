@@ -151,7 +151,7 @@ If the camera reboots or becomes unstable, disable the services you don't use an
 ## Supported cameras
 
 The firmware is built for the following cameras.
-But it has been tested only on the y21ga, y291ga, y211ga and y623: on the other models the sensor, ISP, PTZ, LEDs and Wi-Fi may not work properly.
+But it has been tested only on the y21ga, y291ga, y211ga, y623 and h51ga: on the other models the sensor, ISP, PTZ, LEDs and Wi-Fi may not work properly.
 
 | Camera | SN prefix | Firmware | File prefix | Remarks |
 | --- | --- | --- | --- | --- |
@@ -170,7 +170,7 @@ But it has been tested only on the y21ga, y291ga, y211ga and y623: on the other 
 | Yi 1080p Dome | *FUS | 12.1.05* | r30gb | - |
 | Yi Dome Guard | YRS | 9.0.05* | r30gb | - |
 | Yi Dome Camera U (Full HD) | BFUS - SFUS | 9.0.22* | h52ga | - |
-| Yi Dome Camera U (2K) | BFUS - SFUS | 9.0.21* | h51ga | - |
+| Yi Dome Camera U (2K) | BFUS - SFUS | 9.0.21* | h51ga | tested |
 | Yi Dome U Pro 2K | LFUS | 9.0.27* | h60ga | - |
 | Yi Outdoor 1080p | QFUS | 9.0.45* | r40ga | - |
 | Yi Home Y4 | IFCN | 9.0.09* | y29ga | - |
