@@ -163,7 +163,7 @@
     "audio": {
         "enable": true,
         "aec": false,
-        "ans": false,
+        "ans": true,
         "ans_mode": 2,
         "codec": "aac",
         "mic_gain": 30
@@ -175,7 +175,7 @@
         "delay": 5,
         "ir_led": 100,
         "ir_dim_lv": 0,
-        "ircut_invert": false
+        "ircut_invert": true
     },
     "detect": {
         "motion": {

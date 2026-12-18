@@ -28,7 +28,9 @@
 #
 # Usage:
 #   avd_conf.sh sync        boot, reset.sh: the defaults missing in
-#                           system.json added, hostname written
+#                           system.json added (system_defaults.json, one per
+#                           model; all of them at the first start, when there
+#                           is no system.json), hostname written
 #   avd_conf.sh gen         write etc/hostname
 #   avd_conf.sh page PAGE   the keys of PAGE (settings_keys.json) as a JSON object
 #                           {"key": value}, with the default of the program for
