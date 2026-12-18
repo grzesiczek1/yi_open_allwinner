@@ -127,7 +127,7 @@ static struct osd_cfg osd = {
 static struct snapshot_cfg snap = { .resolution = "high", .quality = 80, .osd = 1 };
 /** @brief Sound detection configuration. */
 static struct sound_cfg snd = { .abnormal = 0, .babycry = 0, .threshold = 50, .interval = 60 };
-/** @brief Size of the fshare buffer, 0 = keep the existing buffer. */
+/** @brief Size of the fshare buffer, 0 = keep the existing buffer, else #FSHARE_DEFAULT_SIZE. */
 static uint32_t fshare_size;
 /** @brief debug.dump_yuv: file for one NV21 frame, NULL = none. */
 static const char *yuv_file;
@@ -661,21 +661,6 @@ static void model_defaults(void)
 }
 
 /**
- * @brief Size of /fshare_frame_buf in the firmware of each model.
- *
- * The other readers of the buffer expect that size (with a smaller buffer
- * record reads past the end and dies of SIGBUS).
- *
- * @return the size; 0 = unknown model: keep the existing buffer, else the default
- */
-static uint32_t model_fshare_size(void)
-{
-    if (!strcmp(model, "y291ga")) return 368 + 0x1B4000;
-    if (!strcmp(model, "h52ga")) return 368 + 0x100000;
-    return 0;
-}
-
-/**
  * @brief Print the usage on stderr.
  * @param prog program name
  */
@@ -939,7 +924,7 @@ int main(int argc, char **argv)
     vs[0].codec = vs[1].codec = cfg_codec ? PT_H265 : PT_H264;
     vs[0].fps = vs[1].fps = cfg_fps;
     vs[0].gop = vs[1].gop = cfg_gop;
-    fshare_size = cfg_fshare_size ? (uint32_t) cfg_fshare_size : model_fshare_size();
+    fshare_size = (uint32_t) cfg_fshare_size;     /* 0: the existing buffer, else FSHARE_DEFAULT_SIZE */
     yuv_file = *cfg_dump_yuv ? cfg_dump_yuv : NULL;
     if (cfg_debug) {
         debug = 1;

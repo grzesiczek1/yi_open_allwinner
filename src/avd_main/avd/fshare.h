@@ -42,7 +42,15 @@
 
 /** @brief Offset of the data area (after the header and the slots). */
 #define FSHARE_DATA_OFFSET  368
-#define FSHARE_DEFAULT_SIZE (FSHARE_DATA_OFFSET + 1024 * 1024)   /**< h52ga; y291ga uses 1786224 */
+/**
+ * @brief Size of the buffer, the same for every model (fshare.size changes it).
+ *
+ * The stock firmware had one per model (1 MiB + 368 on the h52ga, 0x1B4000 +
+ * 368 on the y291ga), hard-coded in its readers, as its mp4record. The readers
+ * now (record, rRTSPServer, h264grabber) take the size of the
+ * buffer they map: one size for all since 18/12.
+ */
+#define FSHARE_DEFAULT_SIZE (FSHARE_DATA_OFFSET + 1024 * 1024)
 /** @brief Number of reader slots. */
 #define FSHARE_SLOTS        17
 /** @brief Bits of the frame type matched with the slot mask (bits 8-15). */
