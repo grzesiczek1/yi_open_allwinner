@@ -2,8 +2,12 @@
 
 # Speaker through talkd, for the httpd of yi-hack (port 80, its authentication)
 #
-#   POST /cgi-bin/talkd.sh?action=play[&codec=auto|pcm|alaw|ulaw|aac|wav][&rate=N][&ch=N][&gain=N]
-#        body = audio (WAV, AAC, G.711, PCM s16le); answers when the body is received
+#   POST /cgi-bin/talkd.sh?action=play[&codec=auto|pcm|alaw|ulaw|aac|wav][&rate=N][&ch=N][&gain=N][&name=X]
+#        [&prebuf=MS][&linger=MS]
+#        body = audio (WAV, AAC, G.711, PCM s16le); answers when the body is received.
+#        name=X (letters, digits, - and _): a piece sent while the stream X is
+#        still playing continues it (the talk button of the live page); prebuf:
+#        audio buffered before it plays, linger: wait for the next piece.
 #   GET  /cgi-bin/talkd.sh?action=file&path=/path/file[&gain=N]     play a file of the camera
 #   GET  /cgi-bin/talkd.sh?action=stop
 #   GET  /cgi-bin/talkd.sh?action=volume[&set=N]
@@ -32,10 +36,22 @@ error() {
 }
 
 # value of a query parameter, URL decoded
+# (shell builtins only: the talk button of the live page calls play several
+# times per second, every fork costs time on the cam)
 param() {
-    local v
-    v=$(echo "$QUERY_STRING" | tr '&' '\n' | grep "^$1=" | cut -d'=' -f2- | sed -n '1p')
-    printf '%b' "$(echo "$v" | sed 's/+/ /g; s/%\([0-9A-Fa-f][0-9A-Fa-f]\)/\\x\1/g')"
+    local IFS='&' kv v
+    for kv in $QUERY_STRING; do
+        case "$kv" in
+            "$1="*)
+                v="${kv#*=}"
+                case "$v" in
+                    *[%+]*) v=$(printf '%b' "$(echo "$v" | sed 's/+/ /g; s/%\([0-9A-Fa-f][0-9A-Fa-f]\)/\\x\1/g')");;
+                esac
+                printf '%s' "$v"
+                return
+                ;;
+        esac
+    done
 }
 
 number() {
@@ -60,15 +76,25 @@ play)
     CODEC=$(param codec)
     RATE=$(param rate)
     CH=$(param ch)
+    NAME=$(param name)
+    PREBUF=$(param prebuf)
+    LINGER=$(param linger)
+    [ -z "$PREBUF" ] || number "$PREBUF" || error "Invalid prebuf"
+    [ -z "$LINGER" ] || number "$LINGER" || error "Invalid linger"
+    case "$NAME" in
+        *[!A-Za-z0-9_-]*) error "Invalid name";;
+    esac
     case "$CODEC" in
         ''|auto|pcm|alaw|ulaw|aac|wav) ;;
         *) error "Invalid codec";;
     esac
     [ -z "$RATE" ] || number "$RATE" || error "Invalid rate"
     [ -z "$CH" ] || number "$CH" || error "Invalid channels"
-    OPTS="codec=${CODEC:-auto} gain=$GAIN name=web"
+    OPTS="codec=${CODEC:-auto} gain=$GAIN name=${NAME:-web}"
     [ -n "$RATE" ] && OPTS="$OPTS rate=$RATE"
     [ -n "$CH" ] && OPTS="$OPTS ch=$CH"
+    [ -n "$PREBUF" ] && OPTS="$OPTS prebuf=$PREBUF"
+    [ -n "$LINGER" ] && OPTS="$OPTS linger=$LINGER"
     OUT=$("$TALKD" -i "$OPTS" -n 2>&1)
     ;;
 file)
@@ -101,7 +127,11 @@ esac
 
 case "$OUT" in
     OK*)
-        V=$(echo "$OUT" | sed -n '1p' | cut -d' ' -f2)
+        V="${OUT%%
+*}"                             # first line
+        V="${V#OK}"
+        V="${V# }"
+        V="${V%% *}"
         if [ "$ACTION" = "volume" ]; then
             reply "{\"error\":false,\"volume\":$V}"
         elif [ -n "$V" ] && [ "$V" != "OK" ]; then

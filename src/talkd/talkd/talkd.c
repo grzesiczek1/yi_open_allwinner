@@ -21,7 +21,11 @@
  * The only owner of the speaker: plays and mixes sound coming from
  *   - the UNIX socket (default /tmp/talkd.sock): one connection per stream or
  *     command, a header line first (see TALKD.md):
- *       PLAY [codec=auto|pcm|alaw|ulaw|aac|wav] [rate=N] [ch=N] [gain=N] [name=X]\n + audio
+ *       PLAY [codec=auto|pcm|alaw|ulaw|aac|wav] [rate=N] [ch=N] [gain=N] [name=X]
+ *            [prebuf=MS] [linger=MS]\n + audio
+ *       (a PLAY with the name of a stream whose input ended but that is still
+ *       playing, or waiting linger ms, continues that stream: audio sent in
+ *       pieces, e.g. the talk button of the web page)
  *       FILE /path [gain=N]\n      STOP\n      VOLUME [N]\n      STATUS\n
  *   - local files (WAV, PCM, G.711, AAC).
  * Output: ALSA (libasound of the firmware), see out.c.
@@ -304,6 +308,11 @@ static void fill(struct source *s)
             continue;
         }
         if (s->in_eof || s->fd < 0) {          /* all decoded: the mixer can finish it */
+            if (s->linger_ms && s->kind == S_SOCK && !s->eof) {
+                long long t = now_ms();
+                if (!s->eof_at) s->eof_at = t;
+                if (t - s->eof_at < s->linger_ms) return;   /* a PLAY can still continue it */
+            }
             pthread_mutex_lock(&lock);
             s->eof = 1;
             pthread_mutex_unlock(&lock);
@@ -408,9 +417,50 @@ static struct source *file_source(const char *path, int gain, char *err, size_t 
     return s;
 }
 
+/**
+ * @brief PLAY name=X: continue the stream X if its input ended and it is still playing.
+ *
+ * The new connection becomes the input of the source, so pieces of audio sent
+ * one after the other (the talk button of the web page) play one after the
+ * other instead of being mixed. The codec of the stream is kept.
+ *
+ * @param fd   new connection
+ * @param name name= of the PLAY line
+ * @param gain gain= of the PLAY line, <= 0 = keep
+ * @return the source, NULL if there is no such stream
+ */
+static struct source *source_continue(int fd, const char *name, int gain)
+{
+    struct source *s = NULL;
+    int i, old = -1;
+
+    pthread_mutex_lock(&lock);
+    for (i = 0; i < MAX_SOURCES; i++) {
+        struct source *x = &sources[i];
+        if (x->used && x->kind == S_SOCK && x->in_eof && !x->done && !x->dec.error &&
+            !strcmp(x->name, name)) {
+            s = x;
+            break;
+        }
+    }
+    if (s) {
+        old = s->fd;
+        s->fd = fd;
+        s->reply_fd = fd;
+        s->in_eof = s->eof = 0;
+        s->eof_at = 0;
+        if (gain > 0) s->gain = gain;
+    }
+    pthread_mutex_unlock(&lock);
+    if (old >= 0) close(old);
+    if (s && debug) printf("talkd: source %d %s continued\n", s->id, s->name);
+    return s;
+}
+
 /** @brief key=value options of a PLAY or FILE line. */
 struct opts {
     int codec, rate, ch, gain;  /**< codec=, rate=, ch=, gain= (0 = default) */
+    int prebuf, linger;         /**< prebuf=, linger= (ms, 0 = default) */
     char name[64];              /**< name= */
 };
 
@@ -435,6 +485,8 @@ static int parse_opts(char *p, const char *sep, struct opts *o)
         else if (!strcmp(tok, "ch")) o->ch = atoi(v);
         else if (!strcmp(tok, "gain")) o->gain = atoi(v);
         else if (!strcmp(tok, "name")) snprintf(o->name, sizeof(o->name), "%s", v);
+        else if (!strcmp(tok, "prebuf")) o->prebuf = atoi(v);
+        else if (!strcmp(tok, "linger")) o->linger = atoi(v);
     }
     return 0;
 }
@@ -469,13 +521,18 @@ static void ctl_line(struct conn *c, char *line, uint8_t *rest, size_t rest_len)
             close(fd);
             return;
         }
-        s = source_new(S_SOCK, fd, o.codec, o.rate, o.ch, o.gain, o.name[0] ? o.name : NULL);
+        s = o.name[0] ? source_continue(fd, o.name, o.gain) : NULL;
+        if (!s) s = source_new(S_SOCK, fd, o.codec, o.rate, o.ch, o.gain, o.name[0] ? o.name : NULL);
         if (!s) {
             say(fd, "ERR too many sources\n");
             close(fd);
             return;
         }
         s->reply_fd = fd;
+        pthread_mutex_lock(&lock);
+        s->prebuf = o.prebuf > 0 ? (unsigned) (o.prebuf < 1000 ? o.prebuf : 1000) * 16 : 0;
+        s->linger_ms = o.linger > 0 ? (o.linger < 5000 ? o.linger : 5000) : 0;
+        pthread_mutex_unlock(&lock);
         say(fd, "OK %d\n", s->id);
         if (rest_len) feed_bytes(s, rest, rest_len);
         fill(s);
@@ -607,7 +664,7 @@ static int daemon_main(void)
 {
     struct pollfd pfd[2 + MAX_CONN + MAX_SOURCES];
     struct out_cfg oc = { cfg_device, cfg_amp, cfg_dispatcher, IDLE_MS, cfg_gain, cfg_aec_ref, cfg_half_duplex };
-    int wake[2], ufd, i, n;
+    int wake[2], ufd, i, n, tmo;
     char b[256];
     long long t;
 
@@ -643,7 +700,10 @@ static int daemon_main(void)
                 pfd[n++].events = POLLIN;
             }
         }
-        if (poll(pfd, n, 1000) < 0 && errno != EINTR) break;
+        tmo = 1000;                             /* lingering streams: check them often */
+        for (i = 0; i < MAX_SOURCES; i++)
+            if (sources[i].used && sources[i].in_eof && !sources[i].eof && sources[i].linger_ms) tmo = 50;
+        if (poll(pfd, n, tmo) < 0 && errno != EINTR) break;
         while (read(wake[0], b, sizeof(b)) > 0) ;
         for (i = 0; i < n; i++) {
             if (!(pfd[i].revents & (POLLIN | POLLHUP | POLLERR))) continue;

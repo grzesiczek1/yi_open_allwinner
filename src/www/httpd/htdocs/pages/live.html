@@ -13,8 +13,10 @@
             <input class="button-primary" type="button" id="button-live-stop" value="Stop"/>
             <input class="button-primary" type="button" id="button-live-audio" value="Switch on audio" title="Enable/disable audio"/>
             <input class="button-primary" type="button" id="button-live-fullscreen" value="Fullscreen"/>
+            <input class="button-primary" type="button" id="button-live-talk" value="Talk" title="Speak through the speaker of the camera: click to start, click again to stop"/>
         </div>
         <p id="live-status" class="no-margin">Loading...</p>
+        <p id="talk-status" class="no-margin"></p>
         <video id="live-video" muted autoplay playsinline style="width:100%; background:#000;"></video>
         <img id="live-img" src="img/loading.gif" style="width:100%; display:none;" />
     </div>

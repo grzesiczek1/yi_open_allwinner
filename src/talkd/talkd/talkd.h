@@ -45,6 +45,9 @@ struct source {
     int reply_fd;               /**< socket waiting for "DONE" (FILE from the socket), -1 */
     struct decoder dec;         /**< decoder of the input */
     int gain;                   /**< % */
+    unsigned prebuf;            /**< samples before it starts (prebuf=), 0 = PREBUF of out.c */
+    int linger_ms;              /**< after the end of the input, wait this for a PLAY that continues it (linger=) */
+    long long eof_at;           /**< ms: end of the input, start of the linger */
     /** ring of PCM 16 kHz mono, written by the main thread, read by the mixer */
     int16_t ring[RING];
     unsigned head, tail;        /**< free running counters, protected by lock */

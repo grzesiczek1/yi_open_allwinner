@@ -45,6 +45,14 @@ APP.live = (function($) {
         $(document).on('click', '#button-live-play', function(e) {
             start();
         });
+        $(document).on('click', '#button-live-talk', function(e) {
+            if (talk) {
+                talkStop();
+            } else {
+                talkStart();
+            }
+        });
+        window.addEventListener('pagehide', talkStop);
         $(document).on('click', '#button-live-stop', function(e) {
             stop();
             setStatus('Stopped');
@@ -1135,6 +1143,205 @@ APP.live = (function($) {
         }
         return out;
     }
+
+    /*
+     * Talk: the microphone of the PC to the speaker of the camera.
+     *
+     * Click the button to start, click again to stop. Meanwhile the microphone is captured, downsampled to
+     * PCM s16le 16 kHz mono and sent in pieces to cgi-bin/talkd.sh (one POST
+     * at a time, every TALK_SEND_MS): httpd can't receive a stream from the
+     * browser. talkd joins the pieces with the same name into one stream.
+     *
+     * Browsers give the microphone only to secure pages (https): with the http
+     * page of the camera a flag of the browser is needed (see talkUnavailable).
+     */
+    var TALK_RATE = 16000;
+    var TALK_SEND_MS = 250;
+    var TALK_MAX_MS = 600000;         // safety: stop after 10 minutes
+    var TALK_URL = 'cgi-bin/talkd.sh?action=play&codec=pcm&rate=16000&ch=1&name=livetalk&prebuf=300&linger=1500';
+
+    var talk = null;                  // current talk session
+
+    function setTalkStatus(text) {
+        $('#talk-status').text(text);
+    }
+
+    function talkUnavailable() {
+        if (window.isSecureContext === false) {
+            return 'The browser gives the microphone only to secure (https) pages. ' +
+                'Chrome/Edge: add http://' + location.host + ' to ' +
+                'chrome://flags/#unsafely-treat-insecure-origin-as-secure and restart the browser. ' +
+                'Firefox: set media.devices.insecure.enabled and ' +
+                'media.getusermedia.insecure.enabled to true in about:config.';
+        }
+        return 'The microphone is not available in this browser.';
+    }
+
+    function talkStart() {
+        var Ctx = window.AudioContext || window.webkitAudioContext;
+        var t;
+
+        if (talk) {
+            return;
+        }
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !Ctx) {
+            setTalkStatus(talkUnavailable());
+            return;
+        }
+        t = { stream: null, ctx: null, src: null, node: null, chunks: [], len: 0,
+              pos: 0, acc: 0, accN: 0, busy: false, ended: false, timer: null, maxTimer: null };
+        talk = t;
+        $('#button-live-talk').addClass('talking').val('Stop talking');
+        setTalkStatus('Opening the microphone...');
+
+        navigator.mediaDevices.getUserMedia({
+            audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+        }).then(function(stream) {
+            t.stream = stream;
+            if (t.ended) {
+                talkClose(t);
+                return;
+            }
+            t.ctx = new Ctx();
+            t.src = t.ctx.createMediaStreamSource(stream);
+            t.node = t.ctx.createScriptProcessor(4096, 1, 1);
+            t.node.onaudioprocess = function(ev) {
+                talkCapture(t, ev.inputBuffer.getChannelData(0), t.ctx.sampleRate);
+            };
+            t.src.connect(t.node);
+            t.node.connect(t.ctx.destination);   // the processor runs only when connected
+            if (t.ctx.resume) {
+                t.ctx.resume();
+            }
+            t.timer = setInterval(function() { talkSend(t); }, TALK_SEND_MS);
+            t.maxTimer = setTimeout(talkStop, TALK_MAX_MS);
+            setTalkStatus('Talking...');
+        }, function(err) {
+            setTalkStatus('Microphone not available: ' + (err && err.name ? err.name : err));
+            t.ended = true;
+            talkClose(t);
+            if (talk === t) {
+                talk = null;
+                $('#button-live-talk').removeClass('talking').val('Talk');
+            }
+        });
+    }
+
+    // Float samples at rate to 16 kHz s16 (average of the input samples of every output sample)
+    function talkCapture(t, x, rate) {
+        var step = rate / TALK_RATE;
+        var out = new Int16Array(Math.ceil(x.length / step) + 1);
+        var n = 0, i, v;
+
+        if (t.ended) {
+            return;
+        }
+        for (i = 0; i < x.length; i++) {
+            t.acc += x[i];
+            t.accN++;
+            t.pos += 1;
+            if (t.pos >= step) {
+                t.pos -= step;
+                v = t.acc / t.accN;
+                v = v < -1 ? -1 : (v > 1 ? 1 : v);
+                out[n++] = v < 0 ? v * 0x8000 : v * 0x7fff;
+                t.acc = 0;
+                t.accN = 0;
+            }
+        }
+        if (n) {
+            t.chunks.push(out.subarray(0, n));
+            t.len += n;
+        }
+    }
+
+    // One POST at a time with all the audio captured since the last one
+    function talkSend(t) {
+        var buf, off = 0, i, xhr;
+
+        if (t.busy) {
+            return;
+        }
+        if (!t.len) {
+            if (t.ended) {
+                clearInterval(t.timer);
+            }
+            return;
+        }
+        buf = new Int16Array(t.len);
+        for (i = 0; i < t.chunks.length; i++) {
+            buf.set(t.chunks[i], off);
+            off += t.chunks[i].length;
+        }
+        t.chunks = [];
+        t.len = 0;
+        t.busy = true;
+
+        xhr = new XMLHttpRequest();
+        xhr.open('POST', TALK_URL, true);
+        xhr.setRequestHeader('Content-Type', 'application/octet-stream');
+        xhr.onload = function() {
+            var r = null;
+            try {
+                r = JSON.parse(xhr.responseText);
+            } catch (e) {
+                r = null;
+            }
+            if (!r || r.error) {
+                setTalkStatus('Talk error: ' + (r && r.description ? r.description : 'HTTP ' + xhr.status));
+            }
+        };
+        xhr.onerror = function() {
+            setTalkStatus('Talk error: no answer from the camera');
+        };
+        xhr.onloadend = function() {
+            t.busy = false;
+            if (t.ended) {
+                talkSend(t);            // the rest of the audio, then the timer stops
+            }
+        };
+        xhr.send(buf.buffer);
+    }
+
+    function talkClose(t) {
+        var tracks, i;
+
+        if (t.node) {
+            t.node.onaudioprocess = null;
+            t.node.disconnect();
+        }
+        if (t.src) {
+            t.src.disconnect();
+        }
+        if (t.ctx && t.ctx.close) {
+            t.ctx.close();
+        }
+        if (t.stream) {
+            tracks = t.stream.getTracks();
+            for (i = 0; i < tracks.length; i++) {
+                tracks[i].stop();
+            }
+        }
+        t.node = t.src = t.ctx = t.stream = null;
+    }
+
+    function talkStop() {
+        var t = talk;
+
+        if (!t) {
+            return;
+        }
+        talk = null;
+        t.ended = true;
+        clearTimeout(t.maxTimer);
+        $('#button-live-talk').removeClass('talking').val('Talk');
+        talkClose(t);
+        talkSend(t);
+        if ($('#talk-status').text() === 'Talking...' || $('#talk-status').text() === 'Opening the microphone...') {
+            setTalkStatus('');
+        }
+    }
+
 
     return {
         init: init,

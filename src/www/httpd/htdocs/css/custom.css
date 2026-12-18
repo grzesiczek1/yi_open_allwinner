@@ -405,6 +405,12 @@ select {
     margin: 0;
 }
 
+/* Talk button while the microphone is sent to the camera */
+.live-controls #button-live-talk.talking {
+    background-color: #E0464B;
+    border-color: #E0464B;
+}
+
 .live-controls .standard-select {
     height: 38px;
     line-height: 38px;

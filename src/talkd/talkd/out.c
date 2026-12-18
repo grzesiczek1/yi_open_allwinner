@@ -237,7 +237,7 @@ static void *mixer_thread(void *arg)
                 continue;
             }
             any = 1;
-            if (!s->started && (avail >= PREBUF || s->eof)) s->started = 1;
+            if (!s->started && (avail >= (s->prebuf ? s->prebuf : PREBUF) || s->eof)) s->started = 1;
             if (!s->started) continue;
             n = avail < PERIOD ? (int) avail : PERIOD;
             for (i = 0; i < n; i++)
