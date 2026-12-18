@@ -2,7 +2,7 @@
 
 printf "Content-type: application/json\r\n\r\n"
 
-NAME="yi-hack-allwinner-v2"
+NAME="yi-open-allwinner"
 HOSTNAME=$(hostname)
 FW_VERSION=$(cat /tmp/sd/yi-hack/version)
 HOME_VERSION=$(cat /home/app/.appver)
