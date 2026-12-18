@@ -605,7 +605,7 @@ static const struct cfg_item cfg_items[] = {
     { "detect.motion.enable", CFG_BOOL, &md.enable, 0, 0, NULL, "motion detection" },
     { "detect.motion.method", CFG_ENUM, &md.method, 0, 0, md_method_names, "software (default) or encoder (MB info of the video engine)" },
     { "detect.motion.sensitivity", CFG_ENUM, &md.sensitivity, 0, 0, sens_names, "low, medium or high" },
-    { "detect.motion.hold", CFG_INT, &md.hold, 1, 600, NULL, "seconds without motion before the stop event" },
+    { "detect.motion.hold", CFG_INT, &md.hold, 1, 600, NULL, "seconds without motion or AI detection before the stop event (motion and AI)" },
     { "detect.tracking.enable", CFG_BOOL, &md.track.enable, 0, 0, NULL, "PTZ: turn the camera towards the motion (needs detect.motion.enable)" },
     { "detect.tracking.return", CFG_INT, &md.track.ret, 0, 3600, NULL, "PTZ: seconds without motion before going back, 0 = stay" },
     { "detect.ai.person", CFG_BOOL, &ai.person, 0, 0, NULL, "", 1 },
