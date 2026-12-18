@@ -578,6 +578,8 @@ static struct motion_cfg md = {
 };
 /** @brief AI detection (NPU): sub VIPP channel 2, shared with debug.dump_yuv (done before the start). */
 static struct ai_cfg ai = { .fps = 5, .chn = 2 };
+/** @brief camera.power of dispatcher: 0 = camera switched off (lens covered by the PTZ, privacy). */
+static int cfg_power = 1;
 
 /** @brief Configuration file: every option of avd (see system.json). */
 static const struct cfg_item cfg_items[] = {
@@ -608,6 +610,7 @@ static const struct cfg_item cfg_items[] = {
     { "detect.motion.hold", CFG_INT, &md.hold, 1, 600, NULL, "seconds without motion or AI detection before the stop event (motion and AI)" },
     { "detect.tracking.enable", CFG_BOOL, &md.track.enable, 0, 0, NULL, "PTZ: turn the camera towards the motion (needs detect.motion.enable)" },
     { "detect.tracking.return", CFG_INT, &md.track.ret, 0, 3600, NULL, "PTZ: seconds without motion before going back, 0 = stay" },
+    { "camera.power", CFG_BOOL, &cfg_power, 0, 0, NULL, "", 1 },
     { "detect.ai.person", CFG_BOOL, &ai.person, 0, 0, NULL, "", 1 },
     { "detect.ai.animal", CFG_BOOL, &ai.animal, 0, 0, NULL, "", 1 },
     { "detect.ai.vehicle", CFG_BOOL, &ai.vehicle, 0, 0, NULL, "", 1 },
@@ -698,7 +701,7 @@ struct cfg_saved {
     struct audio_cfg ac;            /**< audio */
     struct snapshot_cfg snap;       /**< snapshots */
     struct ai_cfg ai;               /**< AI detection */
-    int mirror, flip, codec, fps, gop, kbps[2], fshare, debug;  /**< the other options */
+    int mirror, flip, codec, fps, gop, kbps[2], fshare, debug, power;  /**< the other options */
 };
 
 /**
@@ -723,6 +726,7 @@ static void cfg_save(struct cfg_saved *c)
     c->kbps[1] = vs[1].kbps;
     c->fshare = cfg_fshare_size;
     c->debug = cfg_debug;
+    c->power = cfg_power;
 }
 
 /**
@@ -747,6 +751,7 @@ static void cfg_restore(const struct cfg_saved *c)
     vs[1].kbps = c->kbps[1];
     cfg_fshare_size = c->fshare;
     cfg_debug = c->debug;
+    cfg_power = c->power;
 }
 
 /**
@@ -780,6 +785,123 @@ static int str_changed(const char *a, const char *b)
     return strcmp(a ? a : "", b ? b : "") != 0;
 }
 
+/*
+ * Camera switched off (camera.power false, dispatcher: ipc_cmd -t off, MQTT
+ * switch_off, power schedules): the PTZ covers the lens. The camera stays in day
+ * mode (dark image: in auto it would turn on the IR LEDs), motion, AI and sound
+ * detection are off, nothing goes to fshare (no RTSP, no recordings) and there
+ * are no snapshots. The pipeline keeps running: the image is back at once.
+ * The modules get the configuration as it applies now (run_*()).
+ */
+
+/** @brief Day/night as it applies now: day mode with the camera switched off. */
+static struct daynight_cfg run_dn(void)
+{
+    struct daynight_cfg c = dn;
+
+    if (!cfg_power) c.mode = DN_DAY;
+    return c;
+}
+
+/** @brief Motion detection (and tracking) as it applies now: off with the camera switched off. */
+static struct motion_cfg run_md(void)
+{
+    struct motion_cfg c = md;
+
+    if (!cfg_power) c.enable = 0;
+    return c;
+}
+
+/** @brief AI detection as it applies now: off with the camera switched off. */
+static struct ai_cfg run_ai(void)
+{
+    struct ai_cfg c = ai;
+
+    if (!cfg_power) c.person = c.animal = c.vehicle = c.face = 0;
+    return c;
+}
+
+/** @brief Sound detection as it applies now: off with the camera switched off. */
+static struct sound_cfg run_snd(void)
+{
+    struct sound_cfg c = snd;
+
+    if (!cfg_power) c.abnormal = c.babycry = 0;
+    return c;
+}
+
+/** @brief Snapshot callback: 1 with the camera switched off. */
+static int camera_off(void)
+{
+    return !cfg_power;
+}
+
+/** @brief Drain thread of #ai_vs running (the AI detection is off). */
+static volatile int draining;
+/** @brief Drain thread. */
+static pthread_t drain_th;
+
+/**
+ * @brief Thread: takes and releases the frames of #ai_vs while the AI detection is off.
+ * @param arg unused
+ * @return NULL
+ */
+static void *drain_thread(void *arg)
+{
+    VIDEO_FRAME_INFO_S f;
+
+    (void) arg;
+    prctl(PR_SET_NAME, "avd_ai_drain");
+    while (draining && !quit)
+        if (AW_MPI_VI_GetFrame(ai_vs.vipp, 0, &f, 500) == SUCCESS) AW_MPI_VI_ReleaseFrame(ai_vs.vipp, 0, &f);
+    return NULL;
+}
+
+/**
+ * @brief Drain of #ai_vs on or off.
+ *
+ * The VIPP of the AI stays enabled when the detection stops (setting off or
+ * camera switched off; a VIPP can't be added again once the ISP runs): without a
+ * virtual channel the MPP logs "No Virvi Component, drop this one yuv data" for
+ * every frame (20 a second in /tmp/avd.log). The drain keeps a channel and
+ * releases the frames.
+ *
+ * @param on 1 = start (if #ai_vs exists), 0 = stop
+ */
+static void ai_drain(int on)
+{
+    if (on && ai_vipp && !draining) {
+        if (AW_MPI_VI_CreateVirChn(ai_vs.vipp, 0, NULL) != SUCCESS) return;
+        if (AW_MPI_VI_EnableVirChn(ai_vs.vipp, 0) != SUCCESS) {
+            AW_MPI_VI_DestoryVirChn(ai_vs.vipp, 0);
+            return;
+        }
+        draining = 1;
+        if (pthread_create(&drain_th, NULL, drain_thread, NULL) != 0) {
+            draining = 0;
+            AW_MPI_VI_DisableVirChn(ai_vs.vipp, 0);
+            AW_MPI_VI_DestoryVirChn(ai_vs.vipp, 0);
+        }
+    } else if (!on && draining) {
+        draining = 0;
+        pthread_join(drain_th, NULL);
+        AW_MPI_VI_DisableVirChn(ai_vs.vipp, 0);
+        AW_MPI_VI_DestoryVirChn(ai_vs.vipp, 0);
+    }
+}
+
+/** @brief Start the AI detection as it applies now (run_ai()); when off, the drain of its VIPP. */
+static void ai_run_start(void)
+{
+    struct ai_cfg c = run_ai();
+    int r;
+
+    ai_drain(0);
+    r = ai_start(&c);
+    if (r < 0) fprintf(stderr, "avd: AI detection start failed\n");
+    if (r < 0 || !(c.person || c.animal || c.vehicle)) ai_drain(1);
+}
+
 /**
  * @brief Reload of the configuration file (SIGHUP).
  *
@@ -792,7 +914,10 @@ static int str_changed(const char *a, const char *b)
 static void config_reload(const char *path)
 {
     struct cfg_saved old;
-    int dn_changed, md_changed, flip_changed, logo_new;
+    struct daynight_cfg dn_run;
+    struct motion_cfg md_run;
+    struct sound_cfg snd_run;
+    int dn_changed, md_changed, flip_changed, logo_new, power_changed;
 
     cfg_save(&old);
     if (config_load(path, cfg_items, CFG_N) < 0) {
@@ -805,6 +930,11 @@ static void config_reload(const char *path)
         debug = cfg_debug;
         avd_log_level = debug ? 0 : avd_log_level;
     }
+    power_changed = cfg_power != old.power;
+    if (power_changed) {
+        printf("avd: camera switched %s\n", cfg_power ? "on" : "off (day mode, no detection, no video/audio)");
+        fshare_pause(!cfg_power);
+    }
     flip_changed = mirror != old.mirror || flip != old.flip;
     if (flip_changed) {
         printf("avd: mirror %d, flip %d\n", mirror, flip);
@@ -812,27 +942,30 @@ static void config_reload(const char *path)
         AW_MPI_VI_SetVippFlip(vs[0].vipp, flip);
     }
     dn_changed = memcmp(&dn, &old.dn, sizeof(dn)) != 0;
-    if (dn_changed) {
+    if (dn_changed || power_changed) {
         daynight_stop();
-        if (daynight_start(&dn) < 0) fprintf(stderr, "avd: day/night start failed\n");
+        dn_run = run_dn();
+        if (daynight_start(&dn_run) < 0) fprintf(stderr, "avd: day/night start failed\n");
     }
     md.track.invert_x = mirror;
     md.track.invert_y = flip;
     md.debug = debug;
     md_changed = memcmp(&md, &old.md, sizeof(md)) != 0;
-    if (md_changed) {
+    if (md_changed || power_changed) {
         motion_stop();
-        if (motion_start(&md) < 0) fprintf(stderr, "avd: motion detection start failed\n");
+        md_run = run_md();
+        if (motion_start(&md_run) < 0) fprintf(stderr, "avd: motion detection start failed\n");
     }
     ai.hold = md.hold;
     ai.debug = debug;
-    if (memcmp(&ai, &old.ai, sizeof(ai)) != 0) {
+    if (memcmp(&ai, &old.ai, sizeof(ai)) != 0 || power_changed) {
         ai_stop();
-        if (ai_start(&ai) < 0) fprintf(stderr, "avd: AI detection start failed\n");
+        ai_run_start();
     }
     snd.debug = debug;
-    if (memcmp(&snd, &old.snd, sizeof(snd)) != 0) {
-        if (ac.sound) sound_start(&snd);
+    if (memcmp(&snd, &old.snd, sizeof(snd)) != 0 || power_changed) {
+        snd_run = run_snd();
+        if (ac.sound) sound_start(&snd_run);
         else if (snd.abnormal || snd.babycry)
             fprintf(stderr, "avd: sound detection: needs audio.enable and a restart of avd\n");
     }
@@ -849,6 +982,10 @@ static void config_reload(const char *path)
         snap.debug = debug;
         snapshot_stop();
         if (snapshot_start(&snap) < 0) fprintf(stderr, "avd: snapshot start failed\n");
+    }
+    if (power_changed && cfg_power) {       /* the readers start from a key frame */
+        request_idr(0);
+        request_idr(1);
     }
     if (cfg_codec != old.codec || cfg_fps != old.fps || cfg_gop != old.gop || vs[0].kbps != old.kbps[0] ||
         vs[1].kbps != old.kbps[1] || cfg_fshare_size != old.fshare || memcmp(&ac, &old.ac, sizeof(ac)))
@@ -949,6 +1086,10 @@ int main(int argc, char **argv)
     printf("avd: model %s, ircut %s\n", model[0] ? model : "unknown", dn.ircut_invert ? "inverted" : "normal");
 
     if (fshare_create(fshare_size) < 0) return 1;
+    if (!cfg_power) {               /* before the encoders start */
+        printf("avd: camera switched off (day mode, no detection, no video/audio)\n");
+        fshare_pause(1);
+    }
 
     memset(&sc, 0, sizeof(sc));
     sc.nAlignWidth = 32;
@@ -999,7 +1140,10 @@ int main(int argc, char **argv)
     if (osd_start(&osd) < 0) fprintf(stderr, "avd: OSD start failed\n");
     /* day/night: IR-cut, IR LEDs, ISP tuning (Yi day/night tunings), encoder flag */
     dn.on_switch = venc_daynight;
-    if (daynight_start(&dn) < 0) fprintf(stderr, "avd: day/night start failed\n");
+    {
+        struct daynight_cfg c = run_dn();
+        if (daynight_start(&c) < 0) fprintf(stderr, "avd: day/night start failed\n");
+    }
     /* motion detection on the sub stream */
     md.vipp = vs[1].vipp;
     md.venc = vs[1].venc;
@@ -1011,10 +1155,17 @@ int main(int argc, char **argv)
     md.track.invert_x = mirror;
     md.track.invert_y = flip;
     if (md.track.enable && !md.enable) fprintf(stderr, "avd: tracking needs detect.motion.enable\n");
-    if (motion_start(&md) < 0) fprintf(stderr, "avd: motion detection start failed\n");
+    {
+        struct motion_cfg c = run_md();
+        if (motion_start(&c) < 0) fprintf(stderr, "avd: motion detection start failed\n");
+    }
     ac.debug = debug;
     snd.debug = debug;
-    ac.sound = ac.mic && sound_start(&snd) == 0;
+    ac.sound = ac.mic && sound_start(&snd) == 0;    /* with the configuration: ac.sound = feed the detection */
+    if (ac.sound && !cfg_power) {
+        struct sound_cfg c = run_snd();
+        sound_start(&c);
+    }
     if ((snd.abnormal || snd.babycry) && !ac.mic) fprintf(stderr, "avd: sound detection needs audio.enable\n");
     if (ac.mic && audio_start(&ac) < 0) {
         fprintf(stderr, "avd: audio start failed, going on without audio\n");
@@ -1031,6 +1182,7 @@ int main(int argc, char **argv)
     snap.venc = 2;
     snap.debug = debug;
     snap.idr = request_idr;
+    snap.off = camera_off;
     if (snapshot_start(&snap) < 0) fprintf(stderr, "avd: snapshot start failed\n");
 
     printf("avd: running\n");
@@ -1050,7 +1202,7 @@ int main(int argc, char **argv)
     }
     ai.hold = md.hold;
     ai.debug = debug;
-    if (ai_start(&ai) < 0) fprintf(stderr, "avd: AI detection start failed\n");
+    ai_run_start();
     while (!quit) {
         pause();
         if (reload && !quit) {
@@ -1062,6 +1214,7 @@ int main(int argc, char **argv)
     ret = 0;
 
     ai_stop();
+    ai_drain(0);
     snapshot_stop();
     audio_stop();
     if (ac.sound) sound_end();          /* stop of the sound events in progress */

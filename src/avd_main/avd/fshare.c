@@ -57,6 +57,8 @@ static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
 static uint32_t counter;
 /** @brief Size of the shared memory and of the ring. */
 static uint32_t shm_size, ring_size;
+/** @brief Writes stopped (camera switched off): see fshare_pause(). */
+static volatile int paused;
 
 /**
  * @brief Reader slot s.
@@ -277,6 +279,7 @@ int fshare_write_at(uint16_t type, uint16_t stream_counter, uint16_t ref_lost,
     uint32_t pos;
     int s;
 
+    if (paused) return 0;
     if (!base || (total > ring_size / 2)) return -1;
 
     pthread_mutex_lock(&lock);
@@ -338,4 +341,10 @@ int fshare_write_at(uint16_t type, uint16_t stream_counter, uint16_t ref_lost,
     sem_post(sem_write);
     pthread_mutex_unlock(&lock);
     return 0;
+}
+
+/** @brief Stop or resume the writes (see fshare.h). */
+void fshare_pause(int on)
+{
+    paused = on;
 }

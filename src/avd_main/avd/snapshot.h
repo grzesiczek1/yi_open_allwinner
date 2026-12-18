@@ -62,6 +62,7 @@ struct snapshot_cfg {
     int osd;                    /**< default: OSD (date and time, logo/text) on the snapshot */
     int debug;                  /**< debug messages */
     void (*idr)(int stream);    /**< AVD_IDR: key frame now on the stream (NULL: ignored) */
+    int (*off)(void);           /**< 1 = camera switched off: no snapshots (NULL: always on) */
 };
 
 /**

@@ -458,6 +458,10 @@ static void handle(const uint8_t *m, int n)
         return;
     }
     if (op != AVD_SNAPSHOT) return;
+    if (cfg.off && cfg.off()) {             /* the lens is covered: no file, the client times out */
+        fprintf(stderr, "snapshot: camera switched off, no snapshot\n");
+        return;
+    }
 
     /* payload: the header length is not always reliable, the message size is */
     if (len == 0 || len > (uint32_t) (n - MSG_HDR)) len = n - MSG_HDR;

@@ -157,4 +157,14 @@ int  fshare_write_at(uint16_t type, uint16_t stream_counter, uint16_t ref_lost,
                      const uint8_t *data1, uint32_t len1, const uint8_t *data2, uint32_t len2,
                      uint64_t pts_us);
 
+/**
+ * @brief Stop or resume the writes (camera switched off: camera.power false).
+ *
+ * While paused fshare_write() and fshare_write_at() write nothing and return
+ * 0: the readers (record, RTSP servers) get no frames. The buffer stays.
+ *
+ * @param on 1 = pause, 0 = resume
+ */
+void fshare_pause(int on);
+
 #endif

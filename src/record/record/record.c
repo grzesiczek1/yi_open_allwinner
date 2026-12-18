@@ -365,13 +365,16 @@ static void ring_add(uint16_t type, int64_t wall, const uint8_t *d1, uint32_t n1
     uint32_t len = n1 + n2;
     int64_t now = mono_ms();
     struct frame *f;
-    struct blk *b = blk_tail;
+    struct blk *b;
 
     if (!buf_max || len == 0 || len > buf_max / 2 || wall < accept_from) return;
     /* old frames the writer doesn't need */
     while (first_seq < next_seq && first_seq < keep_seq && idx[first_seq % IDX_N].mono < now - keep_ms)
         drop_oldest();
     if (next_seq - first_seq >= IDX_N) drop_oldest();
+    /* the tail block after the drops: they free it when it had only old frames
+     * (no frames for longer than keep_ms, camera switched off: crash on 18/12) */
+    b = blk_tail;
     if (!b || b->used + len > b->size) {
         uint32_t size = len > BLOCK ? len : BLOCK;
 
