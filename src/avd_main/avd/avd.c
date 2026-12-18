@@ -86,6 +86,7 @@ struct vstream {
     PAYLOAD_TYPE_E codec;           /**< PT_H264 or PT_H265 */
     uint16_t ftype;                 /**< FT_MAIN / FT_SUB */
     uint16_t sc;                    /**< stream counter */
+    uint64_t pts;                   /**< PTS of the frame being written (CLOCK_MONOTONIC us) */
     uint8_t ps[512];                /**< parameter sets from the encoder (VPS/SPS/PPS) */
     uint32_t ps_len;                /**< length of ps */
     pthread_t th;                   /**< video thread */
@@ -250,9 +251,9 @@ static void write_ps(struct vstream *s, uint16_t pt, const uint8_t *nal, uint32_
     if (pt == FT_SPS) {
         uint8_t info[6] = { 1, (uint8_t) s->fps,
                             s->width & 0xFF, s->width >> 8, s->height & 0xFF, s->height >> 8 };
-        fshare_write(type | FT_INFO, s->sc++, 0, info, sizeof(info), nal, len);
+        fshare_write_at(type | FT_INFO, s->sc++, 0, info, sizeof(info), nal, len, s->pts);
     } else {
-        fshare_write(type, s->sc++, 0, nal, len, NULL, 0);
+        fshare_write_at(type, s->sc++, 0, nal, len, NULL, 0, s->pts);
     }
 }
 
@@ -326,7 +327,7 @@ static void write_video_frame(struct vstream *s, const uint8_t *buf, uint32_t le
     if (key && !have_ps && s->ps_len) write_ps_list(s, s->ps, s->ps_len);
 
     type = s->ftype | (key ? FT_IDR : 0) | ((s->codec == PT_H265) ? FT_HEVC : 0);
-    fshare_write(type, s->sc++, 0, buf + pos, len - pos, NULL, 0);
+    fshare_write_at(type, s->sc++, 0, buf + pos, len - pos, NULL, 0, s->pts);
 }
 
 /* ------------------------------------------------------------------------ */
@@ -361,6 +362,7 @@ static void *video_thread(void *arg)
         if (len > 0 && len <= MAX_FRAME) {
             memcpy(buf, pack.mpAddr0, pack.mLen0);
             if (pack.mLen1) memcpy(buf + pack.mLen0, pack.mpAddr1, pack.mLen1);
+            s->pts = pack.mPTS;         /* capture time, CLOCK_MONOTONIC us */
             write_video_frame(s, buf, len);
             /* motion detection, encoder method: MB info of the frame just encoded */
             if (s->ftype == FT_SUB) motion_encoder_frame(frame_is_key(s, buf, len));
@@ -642,8 +644,9 @@ static char model[32];
  *
  * Model of the camera (model_suffix: y291ga, h52ga, ...), and the
  * defaults that depend on it:
- * - IR-cut: the polarity depends on the model.
  * - ISP tuning: YI_ISP_DIR for libisp, the folder of day.bin / night.bin.
+ * The settings that depend on the model (IR-cut polarity, WDR, noise
+ * suppression, ...) are in system_defaults.json of each model.
  */
 static void model_defaults(void)
 {
@@ -656,7 +659,6 @@ static void model_defaults(void)
             fclose(f);
         }
     }
-    if (!strcmp(model, "h52ga")) dn.ircut_invert = 1;
     setenv("YI_ISP_DIR", "/tmp/sd/yi-hack/etc/isp", 0);
 }
 

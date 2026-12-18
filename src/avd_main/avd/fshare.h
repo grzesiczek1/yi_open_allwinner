@@ -141,4 +141,20 @@ void fshare_destroy(void);
 int  fshare_write(uint16_t type, uint16_t stream_counter, uint16_t ref_lost,
                   const uint8_t *data1, uint32_t len1, const uint8_t *data2, uint32_t len2);
 
+/**
+ * @brief Write one frame with the time of its capture, as fshare_write().
+ *
+ * The time of the frame header (time_ms, used by the readers as presentation
+ * time) is the wall clock time of pts_us, not of the write. The video threads
+ * take the frames from the encoder 15-50 ms after the capture, with jitter
+ * (gaps of 35-80 ms at 20 fps, y291ga 18/12): with the time of the write the
+ * RTSP timestamps were irregular (ffmpeg: "non monotonically increasing dts").
+ *
+ * @param pts_us CLOCK_MONOTONIC time of the capture in us (the PTS of the MPP
+ *               encoder), 0 = now
+ */
+int  fshare_write_at(uint16_t type, uint16_t stream_counter, uint16_t ref_lost,
+                     const uint8_t *data1, uint32_t len1, const uint8_t *data2, uint32_t len2,
+                     uint64_t pts_us);
+
 #endif

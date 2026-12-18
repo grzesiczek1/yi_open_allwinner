@@ -77,6 +77,10 @@ static pthread_t aenc_th, pcm_th;
 /** @brief What is started: AI device, AENC (1 created, 2 thread running), PCM thread. */
 static int ai_on, aenc_on, pcm_on;
 
+#define AAC_FRAME_US    64000   /**< an AAC frame: 1024 samples at 16 kHz */
+#define AAC_RESYNC_US   200000  /**< AAC time stamp this far from the anchor: anchor again */
+#define AAC_CREEP_US    50      /**< the anchor goes up at most this much per frame (clock drift) */
+
 /**
  * @brief Monotonic clock.
  * @return milliseconds of CLOCK_MONOTONIC
@@ -211,8 +215,30 @@ static int g711_encode(const int16_t *x, int n, uint8_t *out)
 /* ------------------------------------------------------------------------ */
 /* Microphone                                                               */
 
+/** @brief CLOCK_MONOTONIC in us. */
+static int64_t mono_us(void)
+{
+    struct timespec t;
+
+    clock_gettime(CLOCK_MONOTONIC, &t);
+    return (int64_t) t.tv_sec * 1000000 + t.tv_nsec / 1000;
+}
+
 /**
  * @brief AAC thread: AENC streams (ADTS) to fshare as FT_AAC.
+ *
+ * Time of the frames: the time stamp of the AENC counts the samples from the
+ * start of the encoder (+64000 us per frame of 1024 samples at 16 kHz), it is
+ * not a clock time. It is anchored to CLOCK_MONOTONIC with the smallest delay
+ * seen (monotonic - time stamp; the delays above it are jitter of this
+ * thread, up to ~20 ms) and the capture of a frame started #AAC_FRAME_US
+ * before it comes out (the first AAC frame comes out with the PCM frame
+ * captured 64-66 ms before). The anchor goes up by at most #AAC_CREEP_US per
+ * frame towards larger delays, so it follows the drift between the sample
+ * clock and CLOCK_MONOTONIC but not the jitter. A delay more than
+ * #AAC_RESYNC_US away from the anchor (encoder restarted, frames lost)
+ * anchors again.
+ *
  * @param arg unused
  * @return NULL
  */
@@ -220,12 +246,23 @@ static void *aenc_thread(void *arg)
 {
     AUDIO_STREAM_S st;
     uint16_t sc = 0;
+    int64_t base = 0, d;
+    int have_base = 0;
 
     (void) arg;
     prctl(PR_SET_NAME, "aenc");
     while (running) {
         if (AW_MPI_AENC_GetStream(AENC_CHN, &st, 500) != SUCCESS) continue;
-        if (st.mLen) fshare_write(FT_AAC, sc++, 0, st.pStream, st.mLen, NULL, 0);
+        d = mono_us() - (int64_t) st.mTimeStamp;
+        if (!have_base || d < base || d > base + AAC_RESYNC_US) {
+            base = d;
+            have_base = 1;
+        } else {
+            base += d - base < AAC_CREEP_US ? d - base : AAC_CREEP_US;
+        }
+        if (st.mLen)
+            fshare_write_at(FT_AAC, sc++, 0, st.pStream, st.mLen, NULL, 0,
+                            (uint64_t) (base + (int64_t) st.mTimeStamp - AAC_FRAME_US));
         AW_MPI_AENC_ReleaseStream(AENC_CHN, &st);
     }
     return NULL;
@@ -254,7 +291,7 @@ static void *pcm_thread(void *arg)
         if (cfg.sound) sound_feed(f.mpAddr, f.mLen / 2, now_ms());     /* sound.c */
         if (cfg.codec != AUDIO_AAC) {
             n = g711_encode(f.mpAddr, f.mLen / 2, g711);
-            if (n) fshare_write(type, sc++, 0, g711, n, NULL, 0);
+            if (n) fshare_write_at(type, sc++, 0, g711, n, NULL, 0, (uint64_t) f.tmp_pts);  /* capture, CLOCK_MONOTONIC */
         }
         AW_MPI_AI_ReleaseFrame(AIO_DEV, AI_CHN_PCM, &f, NULL);
     }

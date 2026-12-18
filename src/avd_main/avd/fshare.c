@@ -239,9 +239,37 @@ static void write_lock(void)
     }
 }
 
-/** @brief Write one frame (see fshare.h). */
+/** @brief Write one frame, time of now (see fshare.h). */
 int fshare_write(uint16_t type, uint16_t stream_counter, uint16_t ref_lost,
                  const uint8_t *data1, uint32_t len1, const uint8_t *data2, uint32_t len2)
+{
+    return fshare_write_at(type, stream_counter, ref_lost, data1, len1, data2, len2, 0);
+}
+
+/**
+ * @brief Wall clock time of a monotonic clock time.
+ * @param tv     receives the time: now, minus the age of pts
+ * @param pts_us CLOCK_MONOTONIC time in us, 0 = now; an age outside 0-2 s is
+ *               taken as wrong (now)
+ */
+static void time_of_pts(struct timeval *tv, uint64_t pts_us)
+{
+    struct timespec m;
+    int64_t age, us;
+
+    gettimeofday(tv, NULL);
+    if (!pts_us || clock_gettime(CLOCK_MONOTONIC, &m) < 0) return;
+    age = (int64_t) m.tv_sec * 1000000 + m.tv_nsec / 1000 - (int64_t) pts_us;
+    if (age <= 0 || age >= 2000000) return;
+    us = (int64_t) tv->tv_sec * 1000000 + tv->tv_usec - age;
+    tv->tv_sec = (time_t) (us / 1000000);
+    tv->tv_usec = (suseconds_t) (us % 1000000);
+}
+
+/** @brief Write one frame with its capture time (see fshare.h). */
+int fshare_write_at(uint16_t type, uint16_t stream_counter, uint16_t ref_lost,
+                    const uint8_t *data1, uint32_t len1, const uint8_t *data2, uint32_t len2,
+                    uint64_t pts_us)
 {
     struct fshare_frame_header fh, old;
     uint32_t total = sizeof(fh) + len1 + len2;
@@ -252,7 +280,7 @@ int fshare_write(uint16_t type, uint16_t stream_counter, uint16_t ref_lost,
     if (!base || (total > ring_size / 2)) return -1;
 
     pthread_mutex_lock(&lock);
-    gettimeofday(&tv, NULL);
+    time_of_pts(&tv, pts_us);
     if (++counter == 0) counter = 1;
     memset(&fh, 0, sizeof(fh));
     fh.len = len1 + len2;
