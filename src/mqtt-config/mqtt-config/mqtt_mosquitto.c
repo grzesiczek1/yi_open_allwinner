@@ -82,8 +82,9 @@ int mqtt_publish(const char *topic, const char *payload, int retain)
 
 void mqtt_loop(void)
 {
-    if(mosq!=NULL)
-        mosquitto_loop(mosq, -1, 1);
+    /* a lost connection returns at once: wait before the next try */
+    if(mosq!=NULL && mosquitto_loop(mosq, -1, 1) != MOSQ_ERR_SUCCESS)
+        usleep(500*1000);
 }
 
 /**

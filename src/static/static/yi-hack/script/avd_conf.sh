@@ -364,14 +364,12 @@ shell()
         | "\($p)\(if $p == "" then "" else $c + "_" end)\(.key)=\(.value | @sh)"' --args "$@" < "$SYSTEM_JSON"
 }
 
-# SIGHUP to dispatcher, avd and record
+# SIGHUP to dispatcher, avd and record (killall: one process, not a cat for
+# every process in /proc, about 0.5 s on the camera)
 reload()
 {
-    for D in /proc/[0-9]*; do
-        C="$(cat "$D/comm" 2> /dev/null)"
-        [ "$C" = "dispatcher" ] || [ "$C" = "avd" ] || [ "$C" = "record" ] || continue
-        kill -HUP "${D#/proc/}" 2> /dev/null
-    done
+    killall -HUP dispatcher avd record > /dev/null 2>&1
+    return 0
 }
 
 case "$1" in

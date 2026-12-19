@@ -150,8 +150,9 @@ int main(int argc, char *argv[])
         while(run)
         {
             mqtt_check_connection();
+            /* mqtt_loop waits for the messages (up to 1 s) and sleeps when
+               the connection is lost: no other wait, or a command waits too */
             mqtt_loop();
-            usleep(500*1000);
         }
 
         stop_mqtt();
