@@ -145,6 +145,11 @@ echo -n ">>> Adding defaults... "
 (cd $TMP_DIR/yi-hack/etc/ && tar jcvf $TMP_DIR/yi-hack/etc/defaults.tar.bz2 settings_keys.json system_defaults.json > /dev/null 2>&1)
 echo "done!"
 
+# insert the hack name
+echo -n ">>> Writing the hack name... "
+echo "yi_open_allwinner" > $TMP_DIR/yi-hack/name
+echo "done!"
+
 # insert the version file
 echo -n ">>> Writing the version file... "
 echo "$VER" > $TMP_DIR/yi-hack/version
