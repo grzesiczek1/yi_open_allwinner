@@ -151,7 +151,7 @@ unsigned char SPS5_640X360[]        = {0x00, 0x00, 0x00, 0x01, 0x42, 0x01, 0x01,
                                        0x60, 0x00, 0x00, 0x03, 0x00, 0x00, 0x03, 0x00,
                                        0x00, 0x03, 0x00, 0x00, 0x03, 0x00, 0x7B, 0xA0,
                                        0x05, 0x02, 0x01, 0x69, 0xFE, 0x5A, 0xEE, 0x44};
-// SPS5_640X360 with timing info: full SPS of our avd (SPS5_640X360 is its first 32 bytes)
+// SPS5_640X360 with timing info: full SPS (SPS5_640X360 is its first 32 bytes)
 unsigned char SPS5_640X360_TI[]     = {0x00, 0x00, 0x00, 0x01, 0x42, 0x01, 0x01, 0x01,
                                        0x60, 0x00, 0x00, 0x03, 0x00, 0x00, 0x03, 0x00,
                                        0x00, 0x03, 0x00, 0x00, 0x03, 0x00, 0x7B, 0xA0,
@@ -197,7 +197,7 @@ unsigned char SPS5_3_1920X1080[]    = {0x00, 0x00, 0x00, 0x01, 0x42, 0x01, 0x01,
                                        0x12, 0x20, 0xB2, 0xFC, 0xF3, 0xCF, 0x3C, 0xF3,
                                        0xCF, 0x3C, 0xF3, 0xCF, 0x3C, 0xF3, 0xCF, 0x3C,
                                        0xF3, 0xCB, 0x53};
-// SPS5_3_1920X1080 with timing info: full SPS of our avd (SPS5_3_1920X1080 is its first 51 bytes)
+// SPS5_3_1920X1080 with timing info: full SPS (SPS5_3_1920X1080 is its first 51 bytes)
 unsigned char SPS5_3_1920X1080_TI[] = {0x00, 0x00, 0x00, 0x01, 0x42, 0x01, 0x01, 0x01,
                                        0x60, 0x00, 0x00, 0x03, 0x00, 0x00, 0x03, 0x00,
                                        0x00, 0x03, 0x00, 0x00, 0x03, 0x00, 0x7B, 0xA0,
@@ -288,8 +288,9 @@ long long current_timestamp()
 }
 
 /*
- * Map a camera frame timestamp (uint32 ms since boot, wraps ~every 49 days,
- * not wall-clock) to a real wall-clock presentation time suitable for RTP/RTCP.
+ * Map a camera frame timestamp (UTC ms truncated to 32 bits, wraps ~every 49
+ * days, see struct frame_header) to a full wall-clock presentation time suitable
+ * for RTP/RTCP.
  *
  * The anchor (camera_ms <-> wall clock) is held by the CALLER and is therefore
  * PER-SOURCE: video and audio each keep their own anchor. This avoids coupling
@@ -326,6 +327,15 @@ void frametime_to_presentation(uint32_t frame_time, struct timeval *pt,
     uint64_t usec = (uint64_t) anchor_wall->tv_usec + (uint64_t)(delta_ms % 1000) * 1000;
     pt->tv_sec  = anchor_wall->tv_sec + (time_t)(delta_ms / 1000) + (time_t)(usec / 1000000);
     pt->tv_usec = (long)(usec % 1000000);
+
+    // Move the anchor forward in whole hours, so that delta_ms never reaches 2^31 ms (24.85 days), where the
+    // signed check above would re-anchor. *pt doesn't change. At least one hour is left behind the newest
+    // frame, so a slightly older frame still gets its own time.
+    if (delta_ms >= 2 * 3600000u) {
+        uint32_t hours = delta_ms / 3600000u - 1;
+        anchor_wall->tv_sec += (time_t)hours * 3600;
+        *anchor_ft += hours * 3600000u;
+    }
 }
 
 /* Locate a string in the circular buffer */
@@ -817,7 +827,7 @@ unsigned char *get_vps_ti(int *len, int frame_type, unsigned char *data, int dat
     else if (frame_type == TYPE_HIGH) t = stream_type.sps_type_high;
     else return NULL;
 
-    // our avd uses the same VPS for both streams
+    // the producer uses the same VPS for both streams
     if ((t == 0x0802) || (t == 0x4001) || (t == 0x4002))
         return ps_ti(len, data, data_len, VPS5_1920X1080, sizeof(VPS5_1920X1080), sizeof(VPS5_1920X1080),
                      VPS5_1920X1080_TI, sizeof(VPS5_1920X1080_TI));
@@ -1492,7 +1502,7 @@ void print_usage(char *progname)
     fprintf(stderr, "\t-r RES,   --resolution RES\n");
     fprintf(stderr, "\t\tset resolution: low, high, both or none (default high)\n");
     fprintf(stderr, "\t-a AUDIO, --audio AUDIO\n");
-    fprintf(stderr, "\t\tset audio: no, alaw, ulaw or aac, read from fshare: the codec of avd (default ulaw)\n");
+    fprintf(stderr, "\t\tset audio: no, alaw, ulaw or aac (default ulaw)\n");
     fprintf(stderr, "\t-b CODEC, --audio_back_channel CODEC\n");
     fprintf(stderr, "\t\tenable audio back channel and set codec: alaw, ulaw or aac\n");
     fprintf(stderr, "\t-p PORT,  --port PORT\n");
