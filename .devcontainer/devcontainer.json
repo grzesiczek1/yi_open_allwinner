@@ -1,5 +1,5 @@
 {
-	"name": "yi_cam_firmware devcontainer",
+	"name": "yi-open-allwinner devcontainer",
 	"build": {
 		"dockerfile": "Dockerfile",
 		"args": { "VARIANT": "debian-11" }

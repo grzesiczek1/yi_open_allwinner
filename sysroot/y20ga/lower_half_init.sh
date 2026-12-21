@@ -6,7 +6,7 @@
 #      vin_v4l2 with ccm0 and i2c0_addr.
 #      The stock fw detects the sensor on the i2c (sp2305 0x78 1.8 V 27 MHz, gc2053 0x6e
 #      1.2 V 24 MHz, sc2232 0x60 1.2 V 27 MHz).
-#      yi_open_allwinner supports only the sp2305.
+#      yi-open-allwinner supports only the sp2305.
 #      vin_v4l2 must be loaded only once (rmmod + insmod: kernel oops) and before avd
 #   3. WiFi: wifi_start.sh
 #   4. debug.sh, telnetd (system.sh kills it when disabled) and system.sh (SD)

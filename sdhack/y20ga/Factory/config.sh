@@ -45,7 +45,7 @@ echo "### Hacking yi-hack script"
 if [ -d /home/yi-hack ] && [ `grep /home/yi-hack/script/system.sh /tmp/init.sh | grep -c ^` -gt 0 ]; then
     echo "yi-hack script already enabled, move to yi_open"
     sed -i 's|^/home/yi-hack/script/system.sh|/tmp/sd/yi-hack/script/system.sh|g' /tmp/init.sh
-elif [ -d /tmp/sd/yi-hack ] && [ `grep /tmp/sd/yi-hack/script/system.sh /tmp/init.sh | grep -c ^` -gt 0 ] && [ "$(cat /tmp/sd/yi-hack/name)" = "yi_open_allwinner" ]; then
+elif [ -d /tmp/sd/yi-hack ] && [ `grep /tmp/sd/yi-hack/script/system.sh /tmp/init.sh | grep -c ^` -gt 0 ] && [ "$(cat /tmp/sd/yi-hack/name)" = "yi-open-allwinner" ]; then
     echo "yi_open script already enabled"
 else
     echo "Enabling yi_open script"

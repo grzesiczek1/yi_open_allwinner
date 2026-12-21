@@ -147,7 +147,7 @@ echo "done!"
 
 # insert the hack name
 echo -n ">>> Writing the hack name... "
-echo "yi_open_allwinner" > $TMP_DIR/yi-hack/name
+echo "yi-open-allwinner" > $TMP_DIR/yi-hack/name
 echo "done!"
 
 # insert the version file

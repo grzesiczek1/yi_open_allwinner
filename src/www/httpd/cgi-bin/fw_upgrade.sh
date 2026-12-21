@@ -4,7 +4,7 @@ export PATH=/usr/bin:/usr/sbin:/bin:/sbin:/home/base/tools:/home/app/localbin:/h
 export LD_LIBRARY_PATH=/lib:/usr/lib:/home/lib:/home/qigan/lib:/home/app/locallib:/tmp/sd:/tmp/sd/gdb:/tmp/sd/yi-hack/lib
 
 YI_HACK_PREFIX="/tmp/sd/yi-hack"
-FW_REPO="roleoroleo/yi_cam_firmware"    # GitHub repository of the releases
+FW_REPO="roleoroleo/yi-open-allwinner"    # GitHub repository of the releases
 
 . $YI_HACK_PREFIX/www/cgi-bin/validate.sh
 
