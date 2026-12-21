@@ -21,9 +21,8 @@ mkdir -p ../_install/bin || exit 1
 
 cp ./avd ../_install/bin || exit 1
 
-# AI detection on the NPU: the network (our YOLOX: person, animal, vehicle; input 320x192) and the /dev/npu driver
-# https://github.com/roleoroleo/yi_cam_kernel
+# AI detection on the NPU: the network (our YOLOX: person, animal, vehicle; input 320x192)
 mkdir -p ../_install/lib/modules/npu || exit 1
-cp ../npu_data/pav_320x192.nnp ../npu_data/sun8i_npu_bsp.ko ../_install/lib/modules/npu || exit 1
+cp ../npu_data/pav_320x192.nnp ../_install/lib/modules/npu || exit 1
 
 ${STRIP} ../_install/bin/* || exit 1

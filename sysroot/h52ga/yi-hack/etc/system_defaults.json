@@ -175,7 +175,7 @@
         "delay": 5,
         "ir_led": 100,
         "ir_dim_lv": 0,
-        "ircut_invert": false
+        "ircut_invert": true
     },
     "detect": {
         "motion": {
