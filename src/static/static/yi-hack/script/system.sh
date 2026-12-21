@@ -88,13 +88,6 @@ if [ -f $YI_HACK_UPGRADE_PATH/yi-hack/fw_upgrade_in_progress ]; then
     echo "#!/bin/sh" > /tmp/fw_upgrade_2p.sh
     echo "# Complete fw upgrade and restore configuration" >> /tmp/fw_upgrade_2p.sh
     echo "sleep 1" >> /tmp/fw_upgrade_2p.sh
-    echo "NAME=$(cat $YI_HACK_PREFIX/name)" >> /tmp/fw_upgrade_2p.sh
-    echo "if [ \"$NAME\" != \"yi_open_allwinner\" ]; then" >> /tmp/fw_upgrade_2p.sh
-    echo "    rm -rf $YI_HACK_PREFIX.bak" >> /tmp/fw_upgrade_2p.sh
-    echo "    mv $YI_HACK_PREFIX $YI_HACK_PREFIX.bak" >> /tmp/fw_upgrade_2p.sh
-    echo "    rm -f /tmp/sd/lower_half_init.sh.bak" >> /tmp/fw_upgrade_2p.sh
-    echo "    mv /tmp/sd/lower_half_init.sh lower_half_init.sh.bak" >> /tmp/fw_upgrade_2p.sh
-    echo "fi" >> /tmp/fw_upgrade_2p.sh
     echo "cd $YI_HACK_UPGRADE_PATH" >> /tmp/fw_upgrade_2p.sh
     echo "cp -rf * .." >> /tmp/fw_upgrade_2p.sh
     echo "cd .." >> /tmp/fw_upgrade_2p.sh
