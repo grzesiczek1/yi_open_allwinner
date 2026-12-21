@@ -2,9 +2,9 @@ yi_open_allwinner is a custom firmware (completely open source) for the Allwinne
 
 This version replaces the Yi applications. The stock programs are no longer started: video, audio, detection, recording and the speaker are handled by new open source programs, and all the settings are in a single file, `yi-hack/etc/system.json`. There is no Yi cloud and the Yi app can't be used: the camera is managed through the web interface, RTSP, ONVIF and MQTT.
 
-Like yi-hack-Allwinner-v2, it is not for the cameras of yi-hack-Allwinner (v1): same cpu but different flash layout. Maybe I can support v1 in the future.
+It's compatible with both Allwinner and Allwinner-v2: same cpu but different flash layout.
 
-And check this project https://github.com/roleoroleo/yi_cam_kernel to build a compatible kernel from sources.
+And check this project https://github.com/roleoroleo/yi_cam_kernel to build a compatible kernel from sources. It's not necessary to run this firmware, it uses the stock kernel and the stock modules, but in the future...
 
 ## Table of Contents
 - [Table of Contents](#table-of-contents)
@@ -151,9 +151,17 @@ If the camera reboots or becomes unstable, disable the services you don't use an
 ## Supported cameras
 
 The firmware is built for the following cameras.
-But it has been tested only on the y21ga, y291ga, y211ga, y623 and h51ga: on the other models the sensor, ISP, PTZ, LEDs and Wi-Fi may not work properly.
+But it has been tested only on the y20ga, y21ga, y291ga, y211ga, y623, h51ga and h52ga: on the other models the sensor, ISP, PTZ, LEDs and Wi-Fi may not work properly.
 
-| Camera | SN prefix | Firmware | File prefix | Remarks |
+| Camera (v1) | SN prefix | Firmware | File prefix | Remarks |
+| --- | --- | --- | --- | --- |
+| Yi 1080p Home | 9FUS - BFUS - SFUS - BFCN | 8.2.0* | y20ga | tested |
+| Yi 1080p Home | 9FUS - BFUS - SFUS - BFCN | 12.2.0* | y20ga | tested |
+| Yi 1080p Home | 9FUS - IFCN | 8.3.0* | y25ga | - |
+| Yi Dome X | BFUS | 8.1.0* | y30qa | - |
+| Kami Baby | LFUS | 1.3.0* | y501gc | not supported |
+
+| Camera (v2) | SN prefix | Firmware | File prefix | Remarks |
 | --- | --- | --- | --- | --- |
 | Yi 1080p Home | BFUS - IFUS - RFUS | 9.0.19* | y21ga | tested |
 | Yi 1080p Home | BFUS - IFUS - RFUS | 12.1.19* | y21ga | tested |
@@ -169,7 +177,7 @@ But it has been tested only on the y21ga, y291ga, y211ga, y623 and h51ga: on the
 | Yi 1080p Dome | *FUS | 9.0.05* | r30gb | - |
 | Yi 1080p Dome | *FUS | 12.1.05* | r30gb | - |
 | Yi Dome Guard | YRS | 9.0.05* | r30gb | - |
-| Yi Dome Camera U (Full HD) | BFUS - SFUS | 9.0.22* | h52ga | - |
+| Yi Dome Camera U (Full HD) | BFUS - SFUS | 9.0.22* | h52ga | tested |
 | Yi Dome Camera U (2K) | BFUS - SFUS | 9.0.21* | h51ga | tested |
 | Yi Dome U Pro 2K | LFUS | 9.0.27* | h60ga | - |
 | Yi Outdoor 1080p | QFUS | 9.0.45* | r40ga | - |
