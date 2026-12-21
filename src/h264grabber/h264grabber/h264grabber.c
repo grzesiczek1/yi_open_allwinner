@@ -1317,7 +1317,6 @@ int main(int argc, char **argv) {
         case 'm':
             model_v1 = 0;
             if (strcasecmp("y20ga", optarg) == 0) {
-                model_v1 = 1;
                 buf_offset = BUF_OFFSET_Y20GA;
                 frame_header_size = FRAME_HEADER_SIZE_Y20GA;
             } else if (strcasecmp("y25ga", optarg) == 0) {
