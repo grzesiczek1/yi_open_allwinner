@@ -124,7 +124,8 @@ static int cpld(int cmd, int *arg)
  *
  * Night: IR-cut filter out, then the IR LEDs on; day: IR LEDs off, then the
  * filter in. Then the ISP tuning (IR_NORMAL_CFG / NORMAL_CFG) and the
- * on_switch callback.
+ * on_switch callback. The first time (avd start) the filter is moved to the
+ * other side before, to put it in a known position.
  *
  * @param night 1 = night, 0 = day
  * @param lv    light level, only for the message (-1 = not measured)
@@ -137,6 +138,10 @@ static void set_mode(int night, int lv)
 
     if (night == is_night) return;
     printf("daynight: %s (lv %d)\n", night ? "night" : "day", lv);
+    if (is_night < 0) {                 /* first time: the filter to the other side first */
+        cpld(night ? day_cmd : night_cmd, NULL);    /* the pulse lasts 200 ms (cpld_periph) */
+        usleep(300000);
+    }
     if (night) {
         cpld(night_cmd, NULL);          /* filter out first, then the IR light */
         cpld(CPLD_IRLED_SET, &pwm);
