@@ -44,6 +44,7 @@ CAMERAS["q321br_lsx"]="q321br_lsx"
 CAMERAS["qg311r"]="qg311r"
 CAMERAS["q705br"]="q705br"
 CAMERAS["b091qp"]="b091qp"
+CAMERAS["y20ga"]="y20ga"
 
 ###############################################################################
 # Common functions

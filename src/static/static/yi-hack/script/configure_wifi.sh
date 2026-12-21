@@ -38,9 +38,17 @@ if [ ${#KEY} -gt 63 ]; then
     exit 1
 fi
 
-CURRENT_SSID=$(dd bs=1 skip=28 count=64 if=/dev/mtdblock7 2>/dev/null)
-CURRENT_KEY=$(dd bs=1 skip=92 count=64 if=/dev/mtdblock7 2>/dev/null)
-CONNECTED_BIT=$(hexdump -s 24 -n 4 -v /dev/mtdblock7 | awk 'FNR <=1' | awk '{print $3$2}')
+# Yi configuration: mtdblock6 ("conf") on the Allwinner cameras (y20ga),
+# mtdblock7 on the Allwinner-v2 ones
+if [ "$(cat /proc/mtd | grep mtd6 | grep conf | grep -c ^)" == "1" ]; then
+    MTD=/dev/mtdblock6
+else
+    MTD=/dev/mtdblock7
+fi
+
+CURRENT_SSID=$(dd bs=1 skip=28 count=64 if=$MTD 2>/dev/null)
+CURRENT_KEY=$(dd bs=1 skip=92 count=64 if=$MTD 2>/dev/null)
+CONNECTED_BIT=$(hexdump -s 24 -n 4 -v $MTD | awk 'FNR <=1' | awk '{print $3$2}')
 
 echo $SSID ${#SSID} - $CURRENT_SSID ${#CURRENT_SSID}
 echo $KEY ${#KEY} - $CURRENT_KEY ${#CURRENT_KEY}
@@ -55,17 +63,17 @@ fi
 
 echo "creating partition backup..."
 DATE=$(date '+%Y%m%d%H%M%S')
-dd if=/dev/mtdblock7 of=/tmp/sd/mtdblock7_$DATE.bin 2>/dev/null
+dd if=$MTD of=/tmp/sd/$(basename $MTD)_$DATE.bin 2>/dev/null
 
 # clear the existing passwords (to ensure we are null terminated)
-cat /dev/zero | dd of=/dev/mtdblock7 bs=1 seek=28 count=64 conv=notrunc
-cat /dev/zero | dd of=/dev/mtdblock7 bs=1 seek=92 count=64 conv=notrunc
+cat /dev/zero | dd of=$MTD bs=1 seek=28 count=64 conv=notrunc
+cat /dev/zero | dd of=$MTD bs=1 seek=92 count=64 conv=notrunc
 # write SSID
-echo -n "$SSID" | dd of=/dev/mtdblock7 bs=1 seek=28 count=64 conv=notrunc
+echo -n "$SSID" | dd of=$MTD bs=1 seek=28 count=64 conv=notrunc
 # write key
-echo -n "$KEY" | dd of=/dev/mtdblock7 bs=1 seek=92 count=64 conv=notrunc
+echo -n "$KEY" | dd of=$MTD bs=1 seek=92 count=64 conv=notrunc
 #write "connected" bit
-printf "\00\00\00\00" | dd of=/dev/mtdblock7 bs=1 seek=24 count=4 conv=notrunc
+printf "\00\00\00\00" | dd of=$MTD bs=1 seek=24 count=4 conv=notrunc
 
 sync
 sync

@@ -1594,7 +1594,7 @@ int main(int argc, char** argv)
         case 'm':
             if (strcasecmp("y20ga", optarg) == 0) {
                 model = Y20GA;
-                v = 1;
+                v = 2;          // this firmware: avd and talkd as on the v2 models
             } else if (strcasecmp("y25ga", optarg) == 0) {
                 model = Y25GA;
                 v = 1;
@@ -1777,7 +1777,7 @@ int main(int argc, char** argv)
     if (str != NULL) {
         if (strcasecmp("y20ga", str) == 0) {
             model = Y20GA;
-            v = 1;
+            v = 2;          // this firmware: avd and talkd as on the v2 models
         } else if (strcasecmp("y25ga", str) == 0) {
             model = Y25GA;
             v = 1;

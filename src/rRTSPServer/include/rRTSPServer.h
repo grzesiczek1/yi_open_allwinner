@@ -134,8 +134,9 @@ struct fshare_header {
 #define FRAME_OFFSET_TRY_2 368
 #define FRAME_HEADER_SIZE_AUTODETECT 0
 
-#define BUF_OFFSET_Y20GA 300
-#define FRAME_HEADER_SIZE_Y20GA 22
+/* y20ga: the buffer of avd, as on the v2 models (the stock rmm wrote 300/22) */
+#define BUF_OFFSET_Y20GA 368
+#define FRAME_HEADER_SIZE_Y20GA 28
 
 #define BUF_OFFSET_Y25GA 300
 #define FRAME_HEADER_SIZE_Y25GA 22

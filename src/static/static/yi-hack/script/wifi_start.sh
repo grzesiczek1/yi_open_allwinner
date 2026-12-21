@@ -5,9 +5,9 @@
 # Configuration, the first one found:
 #   1. /tmp/sd/yi-hack/etc/wpa_supplicant.conf   a standard wpa_supplicant file
 #      (several networks, other security); ctrl_interface is added if missing
-#   2. SSID and key in mtdblock7 (offsets 28 and 92, 64 bytes each), the source of
-#      dispatcher, also written by the WiFi page of yi-hack (configure_wifi.sh);
-#      only read here
+#   2. SSID and key in mtdblock6 or mtdblock7 (offsets 28 and 92, 64 bytes each),
+#      the source of dispatcher, also written by the WiFi page of yi-hack
+#      (configure_wifi.sh); only read here
 #   3. /backup/wpa_supplicant.conf, the last configuration saved by Yi
 #
 # Address: the static IP of the "network" section of system.json, or DHCP with
@@ -32,6 +32,8 @@ CONF=/tmp/wpa_supplicant.conf
 CTRL=/var/run/wpa_supplicant
 USER_CONF=/tmp/sd/yi-hack/etc/wpa_supplicant.conf
 YI_CONF=/backup/wpa_supplicant.conf
+MTD6=/dev/mtdblock6
+MTD7=/dev/mtdblock7
 MTD=/dev/mtdblock7
 WPA_CLI=/home/base/tools/wpa_cli
 LOG=/tmp/wifi_start.log
@@ -114,6 +116,13 @@ ip_clear() {
 
 # wifi_up: configuration, wpa_supplicant, association, address
 wifi_up() {
+    if [ "$(cat /proc/mtd | grep mtd6 | grep conf | grep -c ^)" == "1" ]; then
+        # Allwinner
+        MTD=$MTD6
+    else
+        # Allwinner-v2
+        MTD=$MTD7
+    fi
     # the driver is loaded by lower_half_init.sh: wait for the interface
     i=0
     while [ ! -d /sys/class/net/$IFACE ] && [ $i -lt 20 ]; do
@@ -166,8 +175,13 @@ wifi_up() {
     chmod 600 $CONF
     umask 022
 
-    # the Yi scripts: interface up + wpa_supplicant (nl80211, $CTRL)
-    sh /backup/tools/wificonnect.sh
+    # the Yi scripts: interface up + wpa_supplicant (nl80211, $CTRL); the y20ga
+    # has no /backup: its copy is in /home/app/script
+    if [ -f /backup/tools/wificonnect.sh ]; then
+        sh /backup/tools/wificonnect.sh
+    else
+        sh /home/app/script/wificonnect.sh
+    fi
 
     # wait for the association
     i=0

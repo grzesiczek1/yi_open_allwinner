@@ -5,19 +5,21 @@
 #   wifi.sh?action=scan    the networks seen by wlan0: {"wifi":["ssid",...,""]}
 #   wifi.sh?action=info    the saved configuration, never the password:
 #                          {"ssid":"...","key":true|false,"file":true|false}
-#                          ssid and key from mtdblock7 (offsets 28 and 92, 64
-#                          bytes each); file: etc/wpa_supplicant.conf exists and
-#                          wifi_start.sh uses it instead of mtdblock7
+#                          ssid and key from mtdblock6 or mtdblock7 (offsets 28
+#                          and 92, 64 bytes each); file: etc/wpa_supplicant.conf
+#                          exists and wifi_start.sh uses it instead of mtdblock
 #   wifi.sh?action=save    POST {"WIFI_ESSID","WIFI_PASSWORD","WIFI_PASSWORD2"}:
-#                          writes SSID and key to mtdblock7 (configure_wifi.sh),
-#                          used at the next boot; with both passwords empty the
-#                          saved key is kept
+#                          writes SSID and key to mtdblock6 or mtdblock7
+#                          (configure_wifi.sh), used at the next boot; with both
+#                          passwords empty the saved key is kept
 
 removedoublequotes(){
   echo "$(sed 's/^"//g;s/"$//g')"
 }
 
 YI_HACK_PREFIX="/tmp/sd/yi-hack"
+MTD6=/dev/mtdblock6
+MTD7=/dev/mtdblock7
 MTD=/dev/mtdblock7
 
 . $YI_HACK_PREFIX/www/cgi-bin/validate.sh
@@ -40,6 +42,12 @@ PWD2=""
 
 if [ "$PARAM" == "action" ]; then
      ACTION=$VAL
+fi
+
+if [ "$(cat /proc/mtd | grep mtd6 | grep conf | grep -c ^)" == "1" ]; then
+    MTD=$MTD6
+else
+    MTD=$MTD7
 fi
 
 # saved SSID and key (NUL padded)
