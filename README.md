@@ -49,6 +49,7 @@ The Yi app is not used: the camera doesn't need to be paired. The Wi-Fi credenti
 7. Check the hack opening the web interface http://IP-CAM (where IP-CAM is the IP address of the cam assigned by your router).
 8. Don't remove the microSD card (yes this hack requires a dedicated microSD card): all the programs and the settings are on it.
 
+If you are migrating from yi-hack-Allwinner-v2, please delete the yi-hack folder and the lower_half_init.sh file before copying the contents of the release.
 
 ### Online Update Procedure
 1. Go to the "Maintenance" web page
