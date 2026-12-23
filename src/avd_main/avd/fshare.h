@@ -144,7 +144,7 @@ void fshare_destroy(void);
  * @param len1           its length
  * @param data2          second part of the data, or NULL
  * @param len2           its length (0 if none)
- * @return 0, or -1 if there is no buffer or the frame is larger than half the ring
+ * @return 0, or -1 if there is no buffer or the frame does not fit in the ring
  */
 int  fshare_write(uint16_t type, uint16_t stream_counter, uint16_t ref_lost,
                   const uint8_t *data1, uint32_t len1, const uint8_t *data2, uint32_t len2);

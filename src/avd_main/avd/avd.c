@@ -78,8 +78,6 @@
 #define AVD_VERSION "0.1"
 /** @brief ISP device. */
 #define ISP_DEV 0
-/** @brief Maximum size of an encoded video frame. */
-#define MAX_FRAME (512 * 1024)
 
 /** @brief model_suffix paths. */
 static const char *const paths[] = { "/tmp/sd/yi-hack/model_suffix", "/home/yi-hack/model_suffix" };
@@ -351,7 +349,7 @@ static void *video_thread(void *arg)
     struct vstream *s = arg;
     VENC_STREAM_S st;
     VENC_PACK_S pack;
-    uint8_t *buf = malloc(MAX_FRAME);
+    uint8_t *buf = malloc(s->buf_size);
     char tname[16];
 
     snprintf(tname, sizeof(tname), "venc_%s", s->name);
@@ -367,14 +365,14 @@ static void *video_thread(void *arg)
         if (AW_MPI_VENC_GetStream(s->venc, &st, 1000) != SUCCESS) continue;
 
         len = pack.mLen0 + pack.mLen1;
-        if (len > 0 && len <= MAX_FRAME) {
+        if (len > 0 && len <= s->buf_size) {
             memcpy(buf, pack.mpAddr0, pack.mLen0);
             if (pack.mLen1) memcpy(buf + pack.mLen0, pack.mpAddr1, pack.mLen1);
             s->pts = pack.mPTS;         /* capture time, CLOCK_MONOTONIC us */
             write_video_frame(s, buf, len);
             /* motion detection, encoder method: MB info of the frame just encoded */
             if (s->ftype == FT_SUB) motion_encoder_frame(frame_is_key(s, buf, len));
-        } else if (len > MAX_FRAME) {
+        } else if (len > s->buf_size) {
             fprintf(stderr, "avd: %s frame too big (%u), dropped\n", s->name, len);
         }
         AW_MPI_VENC_ReleaseStream(s->venc, &st);

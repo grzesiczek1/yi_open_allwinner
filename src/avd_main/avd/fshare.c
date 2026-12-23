@@ -288,7 +288,9 @@ int fshare_write_at(uint16_t type, uint16_t stream_counter, uint16_t ref_lost,
     int s;
 
     if (paused) return 0;
-    if (!base || (total > ring_size / 2)) return -1;
+    /* A key frame of a detailed scene can be larger than half of the ring: only what
+     * doesn't fit is refused (a full ring would look empty to the readers) */
+    if (!base || (total >= ring_size)) return -1;
 
     pthread_mutex_lock(&lock);
     time_of_pts(&tv, pts_us);
