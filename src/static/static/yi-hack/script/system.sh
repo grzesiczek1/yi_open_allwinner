@@ -114,6 +114,9 @@ cp -R /etc/* /tmp/etc
 mount --bind /tmp/etc /etc
 
 hostname -F $YI_HACK_PREFIX/etc/hostname
+# Without an address on the network rRTSPServer looks up its own host name when it
+# starts: with no entry here it waits for the DNS timeouts before it answers
+echo "127.0.0.1 localhost $(hostname)" >> /tmp/etc/hosts
 
 # Remote syslog: forward the messages of syslog() callers and of the kernel
 SYSLOG_SERVER=$(conf_get system syslog_server)

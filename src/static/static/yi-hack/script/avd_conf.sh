@@ -317,6 +317,8 @@ set_keys()
     if [ -n "$HOST" ]; then
         gen
         hostname "$HOST" 2> /dev/null
+        # /tmp/etc is mounted on /etc, see system.sh
+        [ -d /tmp/etc ] && echo "127.0.0.1 $HOST" >> /tmp/etc/hosts
     fi
     [ "$HUP" = "true" ] && reload
     if [ "$OFF" = "true" ]; then
