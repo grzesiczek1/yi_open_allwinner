@@ -239,10 +239,10 @@ start_rtsp()
             fi
         fi
 
-#        WD_COUNT=$(ps | grep wd.sh | grep -v grep | grep -c ^)
-#        if [ $WD_COUNT -eq 0 ]; then
-#            (sleep 30; $YI_HACK_PREFIX/script/wd.sh >/dev/null) &
-#        fi
+        WD_COUNT=$(ps | grep wd.sh | grep -v grep | grep -c ^)
+        if [ $WD_COUNT -eq 0 ]; then
+            $YI_HACK_PREFIX/script/wd.sh >/dev/null 2>&1 &
+        fi
     fi
 }
 
