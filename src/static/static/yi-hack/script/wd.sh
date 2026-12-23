@@ -12,6 +12,9 @@ COUNTER=0
 COUNTER_LIMIT=10
 INTERVAL=10
 AVD_SEEN=no
+DISPATCHER_SEEN=no
+RECORD_SEEN=no
+TALKD_SEEN=no
 CPU_SAMPLED=no
 
 # Give the services time to start. The wait is here and not in service.sh, so that
@@ -70,6 +73,9 @@ scan_processes()
     PID_GO2RTC=""
     PID_AVD=""
     PID_MQTTV4=""
+    PID_DISPATCHER=""
+    PID_RECORD=""
+    PID_TALKD=""
     for P in /proc/[0-9]*; do
         { read -r C < $P/comm; } 2>/dev/null || continue
         case "$C" in
@@ -78,6 +84,9 @@ scan_processes()
             go2rtc) PID_GO2RTC=${P#/proc/} ;;
             avd) PID_AVD=${P#/proc/} ;;
             mqttv4) PID_MQTTV4=${P#/proc/} ;;
+            dispatcher) PID_DISPATCHER=${P#/proc/} ;;
+            record) PID_RECORD=${P#/proc/} ;;
+            talkd) PID_TALKD=${P#/proc/} ;;
         esac
     done
 }
@@ -263,6 +272,43 @@ check_mqtt()
     fi
 }
 
+# Start daemon $1 again, at most once a minute: one that exits at once must not loop
+respawn()
+{
+    read -r NOW X < /proc/uptime
+    NOW=${NOW%.*}
+    eval NEXT=\${NEXT_$1:-0}
+    if [ $NOW -ge $NEXT ]; then
+        eval NEXT_$1=$((NOW + 60))
+        log "$1 is not running, restart it!"
+        $START_STOP_SCRIPT $1 respawn
+    fi
+}
+
+# dispatcher, record and talkd: started again if they were running and are gone.
+# Never seen running: they do not work on this camera, leave them alone.
+# "service.sh record stop" leaves /tmp/record.stopped, so that record stays stopped.
+check_daemons()
+{
+    if [ -n "$PID_DISPATCHER" ]; then
+        DISPATCHER_SEEN=yes
+    elif [ "$DISPATCHER_SEEN" == "yes" ]; then
+        respawn dispatcher
+    fi
+
+    if [ -n "$PID_RECORD" ]; then
+        RECORD_SEEN=yes
+    elif [ "$RECORD_SEEN" == "yes" ] && [ ! -f /tmp/record.stopped ]; then
+        respawn record
+    fi
+
+    if [ -n "$PID_TALKD" ]; then
+        TALKD_SEEN=yes
+    elif [ "$TALKD_SEEN" == "yes" ]; then
+        respawn talkd
+    fi
+}
+
 if ! conf_true rtsp enable ; then
     exit
 fi
@@ -299,6 +345,7 @@ do
     fi
     check_avd
     check_mqtt
+    check_daemons
 
     echo 1500 > /sys/class/net/eth0/mtu
     echo 1500 > /sys/class/net/wlan0/mtu

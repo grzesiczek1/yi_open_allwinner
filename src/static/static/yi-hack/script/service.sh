@@ -444,6 +444,28 @@ stop_ftpd()
     fi
 }
 
+# dispatcher, record or talkd, as system.sh starts them: configured by system.json,
+# with the time zone of the settings
+start_daemon()
+{
+    TZ=$TZ_TMP LD_LIBRARY_PATH=/lib:/usr/lib $YI_HACK_PREFIX/bin/$1 > /tmp/$1.log 2>&1 &
+}
+
+# As start_daemon, for wd.sh: if "record stop" comes at the same time, the stop wins
+respawn_daemon()
+{
+    [ -f /tmp/$1.stopped ] && return
+    start_daemon $1
+    # Until the program runs under its name, the killall of a stop does not find it
+    N=0
+    while read -r C 2>/dev/null < /proc/$!/comm && [ "$C" != "$1" ]; do
+        N=$((N + 1))
+        [ $N -gt 5 ] && kill -9 $! && return
+        sleep 1
+    done
+    [ -f /tmp/$1.stopped ] && kill $! 2>/dev/null
+}
+
 ps_program()
 {
     PS_PROGRAM=$(ps | grep $1 | grep -v grep | grep -c ^)
@@ -494,8 +516,10 @@ if [ "$ACTION" == "start" ] ; then
     elif [ "$NAME" == "mqtt-config" ]; then
         mqtt-config > /dev/null &
     elif [ "$NAME" == "record" ]; then
-        # ours (record/), configured by system.json
-        LD_LIBRARY_PATH=/lib:/usr/lib $YI_HACK_PREFIX/bin/record > /tmp/record.log 2>&1 &
+        rm -f /tmp/record.stopped
+        start_daemon record
+    elif [ "$NAME" == "dispatcher" ] || [ "$NAME" == "talkd" ]; then
+        start_daemon $NAME
     elif [ "$NAME" == "all" ]; then
         start_rtsp
         start_onvif
@@ -503,9 +527,13 @@ if [ "$ACTION" == "start" ] ; then
         start_ftpd
         mqttv4 -t local > /dev/null &
         mqtt-config > /dev/null &
-        # ours (record/), configured by system.json
-        LD_LIBRARY_PATH=/lib:/usr/lib $YI_HACK_PREFIX/bin/record > /tmp/record.log 2>&1 &
+        rm -f /tmp/record.stopped
+        start_daemon record
     fi
+elif [ "$ACTION" == "respawn" ] ; then
+    case "$NAME" in
+        dispatcher|record|talkd) respawn_daemon $NAME ;;
+    esac
 elif [ "$ACTION" == "stop" ] ; then
     if [ "$NAME" == "rtsp" ]; then
         stop_rtsp
@@ -520,6 +548,7 @@ elif [ "$ACTION" == "stop" ] ; then
     elif [ "$NAME" == "mqtt" ]; then
         killall mqttv4
     elif [ "$NAME" == "record" ]; then
+        touch /tmp/record.stopped
         killall record
     elif [ "$NAME" == "all" ]; then
         stop_rtsp
@@ -528,6 +557,7 @@ elif [ "$ACTION" == "stop" ] ; then
         stop_ftpd
         killall mqtt-config
         killall mqttv4
+        touch /tmp/record.stopped
         killall record
     fi
 elif [ "$ACTION" == "status" ] ; then
