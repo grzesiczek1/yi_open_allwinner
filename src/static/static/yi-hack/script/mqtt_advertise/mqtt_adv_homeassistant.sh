@@ -393,7 +393,7 @@ if [ "$MQTT_ADV_CAMERA_SETTING_ENABLE" == "true" ]; then
     mqtt_publish
     hass_setup_select "detect.motion.sensitivity" "Detection sensitivity" "knob" $MQTT_ADV_CAMERA_SETTING_TOPIC '"low","medium","high"' "config"
     mqtt_publish
-    hass_setup_switch "detect.ai.person" "AI Person Detection" "person-greeting-variant" $MQTT_ADV_CAMERA_SETTING_TOPIC "config"
+    hass_setup_switch "detect.ai.person" "AI Person Detection" "human-greeting-variant" $MQTT_ADV_CAMERA_SETTING_TOPIC "config"
     mqtt_publish
     hass_setup_switch "detect.ai.vehicle" "AI Vehicle Detection" "car" $MQTT_ADV_CAMERA_SETTING_TOPIC "config"
     mqtt_publish
