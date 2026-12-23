@@ -7,13 +7,16 @@ START_STOP_SCRIPT=$YI_HACK_PREFIX/script/service.sh
 
 #LOG_FILE="/tmp/sd/wd.log"
 LOG_FILE="/dev/null"
-LOGWIFI_FILE="/tmp/sd/hack_wififailsafe.log"
 
 COUNTER=0
 COUNTER_LIMIT=10
 INTERVAL=10
-WIFI_FAILSAFE_COUNTER=0
+AVD_SEEN=no
 CPU_SAMPLED=no
+
+# Give the services time to start. The wait is here and not in service.sh, so that
+# "rtsp start" and "rtsp stop" see wd.sh during it too
+sleep 30
 
 . /tmp/sd/yi-hack/script/avd_get.sh
 conf_load system rtsp
@@ -32,6 +35,8 @@ restart_rtsp()
 {
     $START_STOP_SCRIPT rtsp start
 }
+
+# The WiFi and the Ethernet are watched by netwatch.sh (started by wifi_start.sh).
 
 # The checks below run every 10 s, so they only use shell builtins and read
 # /proc and /sys: a healthy loop starts no new process apart from sleep and
@@ -203,6 +208,7 @@ check_avd()
 
     # Method 1: process name from /proc (see scan_processes)
     if [ -n "$PID_AVD" ]; then
+        AVD_SEEN=yes
         # Reset failure counter on successful detection
         if [ -f /tmp/avd_fail_count ]; then
             rm -f /tmp/avd_fail_count 2>/dev/null
@@ -215,6 +221,12 @@ check_avd()
     if [ $PS_WW -gt 0 ]; then
         # Reset failure counter on successful detection  
         rm -f /tmp/avd_fail_count 2>/dev/null
+        return 0
+    fi
+
+    # Never seen since the start of the watchdog: avd does not work on this
+    # camera, a reboot every few minutes would not help
+    if [ "$AVD_SEEN" == "no" ]; then
         return 0
     fi
 
@@ -248,102 +260,6 @@ check_mqtt()
     if [ -z "$PID_MQTTV4" ]; then
         log "check_mqtt failed, restart it!"
         $START_STOP_SCRIPT mqtt start
-    fi
-}
-
-check_wifi()
-{
-    # Check WiFi connection using multiple methods for compatibility
-    # Some camera models (e.g., r37gb) have broken wpa_cli that causes segfaults
-
-    WIFI_CONNECTED=0
-
-    # Method 0: carrier up and a route on wlan0 (an address is configured)
-    # means connected for methods 1-3 too; read without starting processes
-    CARRIER=""
-    { read -r CARRIER < /sys/class/net/wlan0/carrier; } 2>/dev/null
-    if [ "$CARRIER" == "1" ]; then
-        while read -r IFACE REST; do
-            if [ "$IFACE" == "wlan0" ]; then
-                WIFI_CONNECTED=1
-                break
-            fi
-        done < /proc/net/route
-    fi
-
-    # Method 1: Try wpa_cli if available and working (preferred method)
-    # Wrap in timeout to avoid hanging - wpa_cli may block on some models
-    if [ $WIFI_CONNECTED -eq 0 ] && [ -x /home/base/tools/wpa_cli ]; then
-        # Run wpa_cli with auto-kill after 2 seconds if it hangs
-        (sleep 2 && killall -9 wpa_cli 2>/dev/null) &
-        KILLER_PID=$!
-
-        WPA_OUTPUT=$(/home/base/tools/wpa_cli -i wlan0 status 2>/dev/null)
-        WPA_EXIT=$?
-
-        # Kill the timeout killer if wpa_cli finished
-        kill $KILLER_PID 2>/dev/null
-        wait $KILLER_PID 2>/dev/null
-
-        # Check if wpa_cli succeeded and returned valid output
-        if [ $WPA_EXIT -eq 0 ] && echo "$WPA_OUTPUT" | grep -q "wpa_state=COMPLETED"; then
-            WIFI_CONNECTED=1
-        fi
-    fi
-
-    # Method 2: Fallback - check if interface has IP address (reliable on all models)
-    if [ $WIFI_CONNECTED -eq 0 ]; then
-        if ifconfig wlan0 2>/dev/null | grep -q "inet addr:"; then
-            WIFI_CONNECTED=1
-            # Method 3: the address stays after the link drops, so also require carrier
-            if [ "$(cat /sys/class/net/wlan0/carrier 2>/dev/null)" == "0" ]; then
-                WIFI_CONNECTED=0
-            fi
-        fi
-    fi
-
-    # Handle WiFi disconnection
-    if [ $WIFI_CONNECTED -eq 0 ]; then
-        # Rotate log file to prevent it from growing too large
-        if [ -e "$LOGWIFI_FILE" ]; then
-            $YI_HACK_PREFIX/usr/bin/tail -n 145 "$LOGWIFI_FILE" > "$LOGWIFI_FILE.tmp" && mv "$LOGWIFI_FILE.tmp" "$LOGWIFI_FILE"
-        fi
-
-        echo -e "$(date): WiFi connection lost (failsafe attempt $((WIFI_FAILSAFE_COUNTER + 1))/6)" >> "$LOGWIFI_FILE"
-
-        WIFI_FAILSAFE_COUNTER=$((WIFI_FAILSAFE_COUNTER + 1))
-
-        if [ "$WIFI_FAILSAFE_COUNTER" -ge 6 ]; then
-            echo -e "$(date): WiFi connection could not be restored after 6 attempts. Rebooting..." >> "$LOGWIFI_FILE"
-            reboot
-        else
-            echo -e "$(date): Attempting WiFi reconnect..." >> "$LOGWIFI_FILE"
-
-            # Try to reconnect
-            sleep 2
-            ifconfig wlan0 down
-            sleep 1
-            ifconfig wlan0 up
-            sleep 1
-
-            # Try wpa_cli reconfigure if available and working
-            if [ -x /home/base/tools/wpa_cli ]; then
-                (sleep 2 && killall -9 wpa_cli 2>/dev/null) &
-                KILLER_PID=$!
-                /home/base/tools/wpa_cli -i wlan0 reconfigure 2>/dev/null
-                kill $KILLER_PID 2>/dev/null
-                wait $KILLER_PID 2>/dev/null
-            fi
-
-            # Run wifidhcp.sh
-            $YI_HACK_PREFIX/script/wifidhcp.sh
-        fi
-    else
-        # WiFi is connected - reset failure counter
-        if [ $WIFI_FAILSAFE_COUNTER -gt 0 ]; then
-            echo -e "$(date): WiFi connection restored" >> "$LOGWIFI_FILE"
-            WIFI_FAILSAFE_COUNTER=0
-        fi
     fi
 }
 
@@ -383,7 +299,6 @@ do
     fi
     check_avd
     check_mqtt
-    check_wifi
 
     echo 1500 > /sys/class/net/eth0/mtu
     echo 1500 > /sys/class/net/wlan0/mtu
