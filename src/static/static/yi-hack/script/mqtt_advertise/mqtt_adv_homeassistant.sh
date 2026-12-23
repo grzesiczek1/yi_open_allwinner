@@ -289,8 +289,12 @@ if [ "$MQTT_ADV_TELEMETRY_ENABLE" == "true" ]; then
     hass_topic "sensor" "wlan_strength" "Wlan Strengh"
     CONTENT='{"availability_topic":"'$MQTT_PREFIX'/'$TOPIC_BIRTH_WILL'","payload_available":"'$BIRTH_MSG'","payload_not_available":"'$WILL_MSG'","device":'$DEVICE_DETAILS','$QOS' '$RETAIN' "icon":"mdi:wifi","state_topic":"'$MQTT_PREFIX'/'$MQTT_ADV_TELEMETRY_TOPIC'","name":"'$UNIQUE_NAME'","unique_id":"'$UNIQUE_ID'","value_template":"{{ ((value_json.wlan_strength|int) * 100 / 70 )|int }}","platform": "mqtt","unit_of_measurement":"%","entity_category": "diagnostic"}'
     mqtt_publish
+    #WLanSignal
+    hass_topic "sensor" "wlan_signal" "Wlan Signal"
+    CONTENT='{"availability_topic":"'$MQTT_PREFIX'/'$TOPIC_BIRTH_WILL'","payload_available":"'$BIRTH_MSG'","payload_not_available":"'$WILL_MSG'","device":'$DEVICE_DETAILS','$QOS' '$RETAIN' "device_class":"signal_strength","state_class":"measurement","state_topic":"'$MQTT_PREFIX'/'$MQTT_ADV_TELEMETRY_TOPIC'","name":"'$UNIQUE_NAME'","unique_id":"'$UNIQUE_ID'","value_template":"{{ value_json.wlan_signal | default(none) }}","platform": "mqtt","unit_of_measurement":"dBm","entity_category": "diagnostic"}'
+    mqtt_publish
 else
-    for ITEM in total_memory free_memory free_sd load_avg uptime wlan_strength; do
+    for ITEM in total_memory free_memory free_sd load_avg uptime wlan_strength wlan_signal; do
         hass_topic "sensor" "$ITEM"
         $YI_HACK_PREFIX/bin/mqtt-pub -T $HA_QOS $HA_RETAIN -h $HOST $CLIENT_ID $MQTT_TLS $MQTT_CA_CERT $MQTT_CLIENT_CERT $MQTT_CLIENT_KEY -n $TOPIC -m ""
     done

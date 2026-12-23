@@ -26,6 +26,8 @@ TOTAL_MEMORY=$(free -k | awk 'NR==2{print $2}')
 FREE_MEMORY=$(free -k | awk 'NR==2{print $7}')
 FREE_SD=$(df | grep -m1 '/tmp/sd' |  grep mmc | awk '{print $5}' | tr -d '%')
 WLAN_STRENGTH=$(cat /proc/net/wireless | grep wlan0 | awk '{ print $3 }' | sed 's/\.$//')
+# Signal level in dBm (the 4th column of /proc/net/wireless), "" if not available (-256: not associated)
+WLAN_SIGNAL=$(awk '$1 == "wlan0:" { sub(/\.$/, "", $4); if ($4 + 0 < 0 && $4 + 0 > -128) print $4 }' /proc/net/wireless)
 
 # MQTT configuration
 
@@ -111,5 +113,8 @@ fi
 CONTENT=$CONTENT'"total_memory":"'$TOTAL_MEMORY'",'
 CONTENT=$CONTENT'"free_memory":"'$FREE_MEMORY'",'
 CONTENT=$CONTENT'"wlan_strength":"'$WLAN_STRENGTH'"'
+if [ ! -z "$WLAN_SIGNAL" ]; then
+    CONTENT=$CONTENT',"wlan_signal":"'$WLAN_SIGNAL'"'
+fi
 CONTENT=$CONTENT" }"
 $YI_HACK_PREFIX/bin/mqtt-pub -T $QOS $RETAIN -h $HOST $CLIENT_ID $MQTT_TLS $MQTT_CA_CERT $MQTT_CLIENT_CERT $MQTT_CLIENT_KEY -n $TOPIC -m "$CONTENT"
